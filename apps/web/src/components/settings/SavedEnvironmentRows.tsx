@@ -460,16 +460,14 @@ export function SavedBackendListRow({
           <EllipsisIcon className="size-3.5" />
         </MenuTrigger>
         <MenuPopup align="end">
+          <MenuItem onClick={() => setRenameOpen(true)}>
+            <PencilIcon />
+            <T>Rename…</T>
+          </MenuItem>
           <EnvironmentIconMenu
             environmentId={environmentId}
             serverConfig={environment.serverConfig}
           />
-          {environment.relayManaged ? null : (
-            <MenuItem onClick={() => setRenameOpen(true)}>
-              <PencilIcon />
-              <T>Rename…</T>
-            </MenuItem>
-          )}
           <MenuItem onClick={() => setRoutesOpen((open) => !open)}>
             <RouteIcon />
             {routesOpen ? gt("Hide routes") : gt("Routes")}
@@ -494,7 +492,7 @@ export function SavedBackendListRow({
         open={renameOpen}
         onOpenChange={setRenameOpen}
         environmentId={environmentId}
-        label={environment.label}
+        entry={environment.entry}
       />
     </EnvironmentRow>
   );

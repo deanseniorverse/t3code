@@ -603,6 +603,8 @@ export const OrchestrationV2AppThread = Schema.Struct({
     Schema.withDecodingDefault(Effect.succeed(null)),
   ),
   opens: Schema.optional(LenientThreadOpens),
+  // Folders beyond the thread's own checkout that its work reaches, such as sibling repositories.
+  folders: Schema.optional(Schema.Array(TrimmedNonEmptyString)),
   titleRegeneration: Schema.optional(
     Schema.NullOr(
       Schema.Struct({
@@ -2579,6 +2581,8 @@ export const OrchestrationV2ThreadShell = Schema.Struct({
   toolOverrides: Schema.optional(ThreadToolOverrides),
   lastVisitedAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   opens: Schema.optional(LenientThreadOpens),
+  // Folders beyond the thread's own checkout that its work reaches, such as sibling repositories.
+  folders: Schema.optional(Schema.Array(TrimmedNonEmptyString)),
   titleRegeneration: Schema.optional(
     Schema.NullOr(
       Schema.Struct({
@@ -3602,6 +3606,8 @@ export const OrchestrationV2Command = Schema.Union([
     regenerateTitle: Schema.optional(Schema.Boolean),
     branch: Schema.optional(Schema.NullOr(GitRefName)),
     worktreePath: Schema.optional(Schema.NullOr(TrimmedNonEmptyString)),
+    /** Replace the thread's extra folders; absent leaves them unchanged. */
+    folders: Schema.optional(Schema.Array(TrimmedNonEmptyString)),
     expectedWorktreePath: Schema.optional(Schema.NullOr(TrimmedNonEmptyString)),
     expectedBranch: Schema.optional(Schema.NullOr(GitRefName)),
     /** A message queued in the same commit, so a workspace change cannot settle the thread first. */

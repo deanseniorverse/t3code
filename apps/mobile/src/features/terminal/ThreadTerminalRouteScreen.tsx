@@ -1,3 +1,4 @@
+import { connectionEntryLabel } from "@t3tools/client-runtime/connection";
 import * as Dialog from "../../components/ui/Dialog";
 import { m } from "../../i18n/messages";
 import {
@@ -924,7 +925,9 @@ function ThreadTerminal(props: {
           {!isEnvironmentReady ? (
             <EnvironmentConnectionNotice
               environmentLabel={
-                environment.presentation?.entry.target.label ??
+                (environment.presentation
+                  ? connectionEntryLabel(environment.presentation.entry)
+                  : null) ??
                 selectedEnvironmentConnection?.environmentLabel ??
                 gt("Environment", { $context: "fallback environment name" })
               }

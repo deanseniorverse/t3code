@@ -12,12 +12,15 @@ import type {
 } from "@t3tools/contracts";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { lazy, Suspense } from "react";
+import { useQuietThreadShell } from "../../state/entities";
+import { ThreadRepoPills, threadRepoRoots } from "../ThreadRepoPills";
 import { LinkedThreadPane } from "./LinkedThreadPane";
 import SideThreadPane from "./SideThreadPane";
 import type { ComposerImageAttachment, DraftId } from "../../composerDraftStore";
 import type { ShortcutMatchContext } from "../../keybindings";
 import type { SideChatParentPanel } from "../../lib/sideChatPane";
 import { type RightPanelSurface, useRightPanelStore } from "../../rightPanelStore";
+import { useSpecQuestionsUi } from "../../specQuestionsState";
 import {
   PersistentThreadTerminalPanel,
   type PersistentThreadTerminalPanelProps,
@@ -89,6 +92,14 @@ export function RightPanelSurfaceContent(props: {
 }) {
   const { surface, threadRef, visible, onCloseSurface } = props;
   const gt = useGT();
+  // A spec answer changes a file with no turn, so an open file needs its own signal to re-read.
+  const specSavedRevision = useSpecQuestionsUi(
+    (state) => state.savedRevisionByThread[scopedThreadKey(threadRef)] ?? 0,
+  );
+  const fileMutationId =
+    specSavedRevision === 0
+      ? props.workspaceMutationId
+      : `${props.workspaceMutationId ?? ""}:spec-${specSavedRevision}`;
   if (surface === null) return null;
   switch (surface.kind) {
     case "preview":
@@ -275,6 +286,13 @@ export function RightPanelSurfaceContent(props: {
       if (!attachment && (files.projectName === null || !files.workspaceRoot)) return null;
       return (
         <Suspense fallback={null}>
+          {attachment ? null : (
+            <FilesRepoPills
+              threadRef={threadRef}
+              surface={surface}
+              workspaceRoot={files.workspaceRoot ?? ""}
+            />
+          )}
           <FilePreviewPanel
             key={`${props.environmentId}:${
               attachment ? `attachment:${attachment.id}` : files.workspaceRoot
@@ -301,10 +319,39 @@ export function RightPanelSurfaceContent(props: {
             folderTrail={surface.folderTrail}
             onPendingChange={files.onPendingChange}
             selectedFilePending={surface.kind === "file" && files.pendingSurfaceIds.has(surface.id)}
-            workspaceMutationId={props.workspaceMutationId}
+            workspaceMutationId={fileMutationId}
           />
         </Suspense>
       );
     }
   }
+}
+
+// Each repository the thread reaches opens as its own folder; the thread's checkout is the root.
+function FilesRepoPills(props: {
+  readonly threadRef: Parameters<typeof useQuietThreadShell>[0];
+  readonly surface: Extract<RightPanelSurface, { kind: "files" | "file" }>;
+  readonly workspaceRoot: string;
+}) {
+  const thread = useQuietThreadShell(props.threadRef);
+  const roots = threadRepoRoots(props.workspaceRoot, thread?.folders);
+  if (roots.length < 2 || props.threadRef === null) return null;
+  const threadRef = props.threadRef;
+  const openPath =
+    props.surface.kind === "file" ? (props.surface.folderTrail ?? props.surface.relativePath) : "";
+  const selected =
+    roots.slice(1).find((root) => openPath === root.path || openPath.startsWith(`${root.path}/`))
+      ?.path ?? roots[0]!.path;
+  return (
+    <div className="shrink-0 px-3 pt-2">
+      <ThreadRepoPills
+        roots={roots}
+        selectedPath={selected}
+        onSelect={(root) => {
+          const path = root.path === roots[0]!.path ? "" : root.path;
+          useRightPanelStore.getState().navigateFolder(threadRef, props.surface.id, path, path);
+        }}
+      />
+    </div>
+  );
 }

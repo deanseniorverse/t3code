@@ -20,7 +20,9 @@ import type {
   EnvironmentProject,
   EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/shell";
+import { statusWithOpenSpecQuestions } from "@t3tools/client-runtime/state/spec-questions";
 import type { EnvironmentThreadSearchMatch } from "@t3tools/client-runtime/state/thread-search";
+import { useThreadHasOpenSpecQuestions } from "../../state/specQuestions";
 import {
   formatWorkingDurationLabel,
   resolveThreadWorkingStartedAt,
@@ -987,7 +989,11 @@ export const ThreadListV2Row = memo(function ThreadListV2Row(props: {
   const rowAppearance = getThreadListV2RowAppearance(theme, sidebarPane, selected);
 
   const rawStatus = resolveThreadListV2Status(thread);
-  const status = resolveThreadListV2RowStatus(thread);
+  const status = statusWithOpenSpecQuestions(
+    resolveThreadListV2RowStatus(thread),
+    thread,
+    useThreadHasOpenSpecQuestions(thread),
+  );
   const isUnread = status === "ready" && threadHasUnseenCompletion(thread);
   const showsWoke = status === "ready" && props.wokeAt !== null;
   const statusEntry = threadRowStatusLabel(status, {

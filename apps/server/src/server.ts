@@ -467,6 +467,7 @@ const layerPullRequestService = PullRequestService.layer.pipe(
   Layer.provide(PullRequestReadCache.layer),
   Layer.provide(layerSourceControlProviderRegistry),
   Layer.provide(SourceControlRateLimit.layer),
+  Layer.provide(GitVcsDriver.layer),
 );
 
 // Both read the one registry, so a standalone tracker connected in Settings is the same

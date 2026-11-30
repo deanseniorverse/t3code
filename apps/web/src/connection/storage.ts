@@ -11,6 +11,7 @@ import {
   removeCatalogValue,
   removeConnectionFromCatalog,
   setConnectionEnabledInCatalog,
+  setEnvironmentNicknameInCatalog,
   setRoutesInCatalog,
   replaceCatalogValue,
   Persistence,
@@ -125,6 +126,8 @@ const PERSISTENCE_FAILURE = {
   "set-connection-routes": msg("Could not set connection routes: {cause}"),
   "remove-connection": msg("Could not remove connection: {cause}"),
   "set-connection-enabled": msg("Could not set connection enabled: {cause}"),
+  "list-environment-nicknames": msg("Could not list environment nicknames: {cause}"),
+  "set-environment-nickname": msg("Could not set environment nickname: {cause}"),
   "load-shell": msg("Could not load shell: {cause}"),
   "save-shell": msg("Could not save shell: {cause}"),
   "load-thread": msg("Could not load thread: {cause}"),
@@ -774,6 +777,10 @@ export const layer = Layer.effectContext(
         Effect.map((document) => document.disabledEnvironmentIds),
         Effect.mapError((cause) => persistenceError("list-disabled-targets", cause)),
       ),
+      listNicknames: catalog.read.pipe(
+        Effect.map((document) => document.environmentNicknames),
+        Effect.mapError((cause) => persistenceError("list-environment-nicknames", cause)),
+      ),
     });
     const registrationStore = Persistence.ConnectionRegistrationStore.of({
       register: Effect.fn("Persistence.ConnectionRegistrationStore.register")(
@@ -803,6 +810,15 @@ export const layer = Layer.effectContext(
           return catalog
             .update((document) => setConnectionEnabledInCatalog(document, environmentId, enabled))
             .pipe(Effect.mapError((cause) => persistenceError("set-connection-enabled", cause)));
+        },
+      ),
+      setNickname: Effect.fn("Persistence.ConnectionRegistrationStore.setNickname")(
+        function (environmentId, nickname) {
+          return catalog
+            .update((document) =>
+              setEnvironmentNicknameInCatalog(document, environmentId, nickname),
+            )
+            .pipe(Effect.mapError((cause) => persistenceError("set-environment-nickname", cause)));
         },
       ),
     });

@@ -384,7 +384,8 @@ export function prepareDraftCheckout(
 export type PullRequestHandoffDetail = Pick<
   PullRequestDetail,
   "projectId" | "workspaceRoot" | "url"
->;
+> &
+  Partial<Pick<PullRequestDetail, "checkoutAvailable" | "repository">>;
 
 export function usePullRequestHandoffs({
   environmentId,
@@ -461,6 +462,8 @@ export function usePullRequestHandoffs({
     mode: "worktree" | "local" = "worktree",
   ) => {
     if (!detail || handoff !== null) return;
+    // Checkout opens its thread first, so a refusal from the server would leave a stray draft.
+    if (detail.checkoutAvailable === false) return;
     setHandoff(kind);
     // Dismissing the loading toast cancels the handoff before it touches a draft.
     let cancelled = false;

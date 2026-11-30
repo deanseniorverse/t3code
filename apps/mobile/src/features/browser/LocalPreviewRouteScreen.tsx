@@ -1,4 +1,5 @@
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
+import { connectionEntryLabel } from "@t3tools/client-runtime/connection";
 import { EnvironmentId } from "@t3tools/contracts";
 import { normalizePreviewUrl } from "@t3tools/shared/preview";
 import { msg, useGT } from "gt-react-native";
@@ -46,9 +47,10 @@ export function LocalPreviewScreen(props: {
   const { environmentId, onMaximize } = props;
   const gt = useGT();
   const initialUrl = forDevice(props.url);
-  const environmentLabel =
-    useEnvironments().presentationById.get(environmentId)?.entry.target.label ??
-    gt("the environment", { $context: "stands in for an environment name in a sentence" });
+  const presentation = useEnvironments().presentationById.get(environmentId);
+  const environmentLabel = presentation
+    ? connectionEntryLabel(presentation.entry)
+    : gt("the environment", { $context: "stands in for an environment name in a sentence" });
   const { themeVariables } = useAppearancePreferences();
   const tunnelOff = useEnvironmentPreviewTunnelOff(environmentId);
   const webView = useRef<TunnelWebViewRef>(null);

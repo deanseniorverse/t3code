@@ -1,3 +1,4 @@
+import { connectionEntryLabel } from "@t3tools/client-runtime/connection";
 import { useAtomValue } from "@effect/atom-react";
 import {
   AuthProvidersManageScope,
@@ -58,7 +59,7 @@ const usageByWindowAtom = Atom.family((windowKey: string) =>
       if (!access.canReadDiagnostics) {
         statuses.push({
           environmentId,
-          label: presentation.entry.target.label,
+          label: connectionEntryLabel(presentation.entry),
           isConnected,
           ...access,
           accessRequests: [],
@@ -78,7 +79,7 @@ const usageByWindowAtom = Atom.family((windowKey: string) =>
       const summary = AsyncResult.getOrElse(result, () => null);
       statuses.push({
         environmentId,
-        label: presentation.entry.target.label,
+        label: connectionEntryLabel(presentation.entry),
         isPending: result.waiting,
         canReadDiagnostics: true,
         accessRequests: unansweredUsageAccessRequests({

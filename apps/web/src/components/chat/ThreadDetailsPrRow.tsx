@@ -35,6 +35,7 @@ import {
 import {
   buildFixFindingsHandoff,
   buildResolveConflictsPrompt,
+  checkoutUnavailableReason,
   classifyPullRequestChecks,
   describePullRequestChecks,
   isPullRequestConflicting,
@@ -193,6 +194,8 @@ export function ThreadDetailsPrRow({
     pendingAction === "ready" || pendingAction === "merge"
       ? pendingAction
       : resolveThreadPanelPullRequestAction(detail);
+  const checkoutBlockedReason =
+    rowAction === "resolve" || rowAction === "fix" ? checkoutUnavailableReason(detail) : null;
   if (confirmingMerge && rowAction !== "merge") {
     setConfirmingMerge(false);
   }
@@ -553,21 +556,21 @@ export function ThreadDetailsPrRow({
             <span className="flex-1" />
             {trailingAction ? (
               <SharedTooltipTrigger
-                render={
-                  <ThreadDetailsControl
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    part="meta"
-                    tone={trailingAction.destructive ? "destructive" : "primary"}
-                    disabled={actionPending || handoff !== null}
-                    onClick={trailingAction.onClick}
-                  />
-                }
-                label={trailingAction.tooltip}
+                render={<span className="inline-flex shrink-0" />}
+                label={checkoutBlockedReason ?? trailingAction.tooltip}
               >
-                {trailingAction.pending ? trailingAction.pendingLabel : trailingAction.label}
-                {trailingAction.suffix}
+                <ThreadDetailsControl
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  part="meta"
+                  tone={trailingAction.destructive ? "destructive" : "primary"}
+                  disabled={actionPending || handoff !== null || checkoutBlockedReason !== null}
+                  onClick={trailingAction.onClick}
+                >
+                  {trailingAction.pending ? trailingAction.pendingLabel : trailingAction.label}
+                  {trailingAction.suffix}
+                </ThreadDetailsControl>
               </SharedTooltipTrigger>
             ) : null}
           </div>

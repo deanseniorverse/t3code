@@ -76,7 +76,9 @@ import { msg, T, useGT, useMessages, Var } from "gt-react";
 
 import type { MessageResolver } from "../../i18n/messages";
 
+import { statusWithOpenSpecQuestions } from "@t3tools/client-runtime/state/spec-questions";
 import { useRightPanelStore } from "../../rightPanelStore";
+import { useThreadHasOpenSpecQuestions } from "../../specQuestionsState";
 import { useOpenPrLink } from "../../lib/openPullRequestLink";
 import { useUiStateStore } from "../../uiStateStore";
 import { useThreadSelectionStore } from "../../threadSelectionStore";
@@ -873,7 +875,12 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     : null;
 
   const isUnread = hasUnseenCompletion({ ...thread, lastVisitedAt });
-  const status = resolveSidebarRowStatus({ ...thread, lastVisitedAt });
+  const hasOpenSpecQuestions = useThreadHasOpenSpecQuestions(thread);
+  const status = statusWithOpenSpecQuestions(
+    resolveSidebarRowStatus({ ...thread, lastVisitedAt }),
+    thread,
+    hasOpenSpecQuestions,
+  );
   const lastVisitedDate = lastVisitedAt === undefined ? null : parseTimestampDate(lastVisitedAt);
   const wokeAtDate = props.wokeAt === null ? null : parseTimestampDate(props.wokeAt);
   const isWoke =

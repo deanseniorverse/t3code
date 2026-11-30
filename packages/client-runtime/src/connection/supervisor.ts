@@ -18,7 +18,11 @@ import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as Tracer from "effect/Tracer";
 
-import type { ConnectionCatalogEntry, ConnectionRoute } from "./catalog.ts";
+import {
+  connectionEntryLabel,
+  type ConnectionCatalogEntry,
+  type ConnectionRoute,
+} from "./catalog.ts";
 import * as Connectivity from "./connectivity.ts";
 import * as ConnectionDriver from "./driver.ts";
 import {
@@ -251,7 +255,7 @@ function connectingState(
 }
 
 function failureFromCause(
-  target: ConnectionTarget,
+  label: string,
   cause: Cause.Cause<TracedAttemptFailure>,
   established: boolean,
   stable: boolean,
@@ -260,15 +264,15 @@ function failureFromCause(
     _tag: "Failure",
     established,
     stable,
-    failure: cause.reasons.find(Cause.isFailReason)?.error ?? unexpectedFailure(target),
+    failure: cause.reasons.find(Cause.isFailReason)?.error ?? unexpectedFailure(label),
   } satisfies AttemptOutcome;
 }
 
-function unexpectedFailure(target: ConnectionTarget): TracedAttemptFailure {
+function unexpectedFailure(label: string): TracedAttemptFailure {
   return {
     error: new ConnectionTransientError({
       reason: "transport",
-      ...translatableDetail(msg("{host} connection failed unexpectedly.", { host: target.label })),
+      ...translatableDetail(msg("{host} connection failed unexpectedly.", { host: label })),
     }),
     attemptSpan: Option.none(),
   };
@@ -301,11 +305,12 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
   | ConnectionWakeups.ConnectionWakeups
 > {
   const target = entry.target;
+  const label = connectionEntryLabel(entry);
   const usesRelay = connectionRoutes(entry).some(
     (route) => route.target._tag === "RelayConnectionTarget",
   );
   const setupTimeout = msg("{host} did not respond during connection setup.", {
-    host: target.label,
+    host: label,
   });
   const setupTimeoutDetail = usesRelay
     ? translatableDetail(setupTimeout, NETWORK_BLOCKING_HINT)
@@ -989,7 +994,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
             reason: "timeout",
             ...translatableDetail(
               msg("{host} did not respond to a connection health check.", {
-                host: target.label,
+                host: label,
               }),
             ),
           });
@@ -1113,7 +1118,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
     }
     if (Exit.isFailure(establishment.exit)) {
       yield* logUnexpectedFailure("attempt", establishment.exit.cause);
-      return failureFromCause(target, establishment.exit.cause, false, false);
+      return failureFromCause(label, establishment.exit.cause, false, false);
     }
 
     const active = establishment.exit.value;
@@ -1197,7 +1202,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
     }
     yield* logUnexpectedFailure("attempt", connectedExit.cause);
     const outcome = failureFromCause(
-      target,
+      label,
       connectedExit.cause,
       true,
       connectedForMs >= BACKOFF_RESET_AFTER_MS,
@@ -1303,7 +1308,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
             Scope.provide(scope),
             Effect.catchCause((cause) =>
               logUnexpectedFailure("attempt", cause).pipe(
-                Effect.as(failureFromCause(target, cause, generation === nextGeneration, false)),
+                Effect.as(failureFromCause(label, cause, generation === nextGeneration, false)),
               ),
             ),
           ),
@@ -1477,7 +1482,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
       Effect.gen(function* () {
         yield* logUnexpectedFailure("loop", cause);
         const currentIntent = yield* Ref.get(intent);
-        const lastFailure = unexpectedFailure(target).error;
+        const lastFailure = unexpectedFailure(label).error;
         yield* setState(
           !currentIntent.desired
             ? availableState(currentIntent, generation)

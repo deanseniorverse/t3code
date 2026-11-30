@@ -1,6 +1,7 @@
 import { SourceControlProviderKind } from "@t3tools/contracts";
 import {
   GitCommandError,
+  GitManagerError,
   ProjectId,
   type PullRequestCheck,
   type PullRequestComment,
@@ -1086,6 +1087,15 @@ describe("what to say when an action fails", () => {
     const reason = "The worktree directory already exists. Choose another directory.";
     expect(checkoutFailureDescription(diagnostic(reason))).toBe(reason);
     expect(checkoutFailureDescription(diagnostic("x".repeat(900)))).toBe(`${"x".repeat(319)}…`);
+    expect(
+      checkoutFailureDescription(
+        new GitManagerError({
+          operation: "preparePullRequestThread",
+          cwd: "/repo",
+          detail: "`acme/app#1` belongs to `acme/app`.",
+        }),
+      ),
+    ).toBe("`acme/app#1` belongs to `acme/app`.");
     expect(checkoutFailureDescription(diagnostic(`${"x".repeat(318)}😀 tail`))).toBe(
       `${"x".repeat(318)}…`,
     );

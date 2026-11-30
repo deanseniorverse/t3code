@@ -123,6 +123,11 @@ function useMobileSidebarSheetMounted() {
   return context !== null && context.isMobile && context.mobileSheetMounted;
 }
 
+// Fork-only: the sidebar, or null outside a SidebarProvider.
+function useOptionalSidebar() {
+  return React.use(SidebarContext);
+}
+
 // The `max-md` breakpoint, also read when a shortcut fires.
 const SIDEBAR_MOBILE_QUERY = "(max-width: 767px)";
 
@@ -1040,6 +1045,7 @@ export {
   SidebarRail,
   SidebarTrigger,
   useMobileSidebarSheetMounted,
+  useOptionalSidebar,
   useSidebar,
   useSidebarMobile,
   useSidebarVisibility,
