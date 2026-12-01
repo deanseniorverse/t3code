@@ -154,9 +154,18 @@ publish_release() {
   sha="$(git rev-parse HEAD)"
   git merge-base --is-ancestor "$sha" "origin/$(git rev-parse --abbrev-ref HEAD)" ||
     die "push $(git rev-parse --abbrev-ref HEAD) first, so the release points at a pushed commit"
+  local branch min_macos notes
+  branch="$(git rev-parse --abbrev-ref HEAD)"
+  min_macos="$(unzip -p "${dmg%.dmg}.zip" "$APP_NAME.app/Contents/Info.plist" |
+    plutil -extract LSMinimumSystemVersion raw -o - -)"
+  notes="$(mktemp /tmp/t3-sv-notes.XXXXXX)"
+  sed -e "s|{{VERSION}}|$version|g" -e "s|{{REPO}}|$RELEASE_REPO|g" -e "s|{{BRANCH}}|$branch|g" \
+    -e "s|{{MIN_MACOS}}|$min_macos|g" -e "s|{{COMMIT}}|${sha:0:10}|g" \
+    -e "s|{{DMG_URL}}|https://github.com/$RELEASE_REPO/releases/download/v$version/$(basename "$dmg")|g" \
+    "$REPO/scripts/sv-release-notes.md" >"$notes"
   gh release create "v$version" -R "$RELEASE_REPO" --target "$sha" \
-    --title "$APP_NAME $version" --notes "Built from $(git rev-parse --abbrev-ref HEAD) at ${sha:0:10}." \
-    "${files[@]}"
+    --title "$APP_NAME $version" --notes-file "$notes" "${files[@]}"
+  rm -f "$notes"
 }
 
 newest_dmg() {
