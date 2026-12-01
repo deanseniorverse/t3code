@@ -6,6 +6,8 @@
 #   scripts/update-sv-app.sh --rollback   swap back to the previous install
 #   scripts/update-sv-app.sh --status     show what is installed
 #   scripts/update-sv-app.sh --restart    quit and reopen the app
+#   scripts/update-sv-app.sh --signed     build a signed, notarized release into release/, no install
+#   scripts/update-sv-app.sh --publish    publish the newest signed build as a GitHub release
 #
 # Safe to run from inside T3 Code: the install runs detached, so it finishes after the app quits.
 set -euo pipefail
@@ -15,6 +17,8 @@ DATA_DIR="t3code-sv"
 LEGACY_NAME="T3 Code (Deno)"
 LEGACY_DATA="t3code-deno"
 BUNDLE_ID="io.seniorverse.t3code"
+TEAM_ID="PR8TC238LJ"
+RELEASE_REPO="deanseniorverse/t3code"
 INSTALL_DIR="${T3_SV_INSTALL_DIR:-/Applications}"
 APP_PATH="$INSTALL_DIR/$APP_NAME.app"
 STATE_DIR="${T3_SV_STATE_DIR:-$HOME/Library/Caches/t3code-sv}"
@@ -66,6 +70,68 @@ build() {
   echo "building $(git rev-parse --abbrev-ref HEAD) at $(git rev-parse --short HEAD), about 10 minutes..."
   vp i
   env -u GITHUB_REPOSITORY -u T3CODE_DESKTOP_UPDATE_REPOSITORY vp run dist:desktop:dmg:arm64
+}
+
+# Releases number patch*100+n on upstream's version, so they sort above every earlier release
+# and stay plain semver, which the stable update channel requires.
+release_version() {
+  local base major minor patch floor last
+  base="$(node -p "require('$REPO/apps/server/package.json').version")"
+  IFS=. read -r major minor patch <<<"$base"
+  floor=$((patch * 100))
+  last="$(gh release list -R "$RELEASE_REPO" --limit 200 --json tagName --jq '.[].tagName' |
+    sed -n "s/^v$major\.$minor\.\([0-9]*\)\$/\1/p" |
+    awk -v f="$floor" '$1 > f && $1 < f + 100' | sort -n | tail -1)"
+  echo "$major.$minor.$((${last:-$floor} + 1))"
+}
+
+build_signed() {
+  local cfg="$HOME/.appstoreconnect/config.json" version key
+  [ -f "$cfg" ] || die "no App Store Connect key config at $cfg"
+  security find-identity -v -p codesigning | grep -q "Developer ID Application: .*($TEAM_ID)" ||
+    die "no Developer ID Application certificate for team $TEAM_ID in the keychain"
+  cd "$REPO"
+  [ -z "$(git status --porcelain)" ] || die "commit first: a release builds only committed code"
+  version="$(release_version)"
+  key="$(node -p "require('$cfg').keyPath")"
+  key="${key/#\~/$HOME}"
+  export PATH="$HOME/.cargo/bin:$HOME/.local/share/vite-plus/bin:$PATH"
+  command -v vp >/dev/null || die "vp is not installed"
+  echo "building signed $version from $(git rev-parse --short HEAD), about 15 minutes with notarization..."
+  vp i
+  env -u GITHUB_REPOSITORY \
+    T3CODE_DESKTOP_SIGNED=true \
+    T3CODE_DESKTOP_VERSION="$version" \
+    T3CODE_DESKTOP_UPDATE_REPOSITORY="$RELEASE_REPO" \
+    APPLE_API_KEY="$key" \
+    APPLE_API_KEY_ID="$(node -p "require('$cfg').keyId")" \
+    APPLE_API_ISSUER="$(node -p "require('$cfg').issuerId")" \
+    vp run dist:desktop:dmg:arm64
+  codesign --verify --deep --strict "$REPO/release/mac-arm64/$APP_NAME.app" 2>/dev/null ||
+    echo "note: could not verify the app bundle under release/mac-arm64"
+  echo "built $REPO/release/T3-Code-$version-arm64.dmg"
+}
+
+publish_release() {
+  local dmg version sha files=()
+  dmg="$(newest_dmg)"
+  version="$(basename "$dmg" | sed -n 's/^T3-Code-\(.*\)-arm64\.dmg$/\1/p')"
+  [ -n "$version" ] || die "cannot read a version from $dmg"
+  spctl -a -t open --context context:primary-signature "$dmg" 2>/dev/null ||
+    die "$dmg is not signed and notarized; build it with --signed"
+  grep -q "version: $version\$" "$REPO/release/latest-mac.yml" ||
+    die "release/latest-mac.yml is not for $version"
+  for f in "$dmg" "$dmg.blockmap" "${dmg%.dmg}.zip" "${dmg%.dmg}.zip.blockmap" "$REPO/release/latest-mac.yml"; do
+    [ -f "$f" ] || die "missing $f"
+    files+=("$f")
+  done
+  cd "$REPO"
+  sha="$(git rev-parse HEAD)"
+  git merge-base --is-ancestor "$sha" "origin/$(git rev-parse --abbrev-ref HEAD)" ||
+    die "push $(git rev-parse --abbrev-ref HEAD) first, so the release points at a pushed commit"
+  gh release create "v$version" -R "$RELEASE_REPO" --target "$sha" \
+    --title "$APP_NAME $version" --notes "Built from $(git rev-parse --abbrev-ref HEAD) at ${sha:0:10}." \
+    "${files[@]}"
 }
 
 newest_dmg() {
@@ -223,6 +289,12 @@ case "${1:-}" in
   --status)
     show_status
     ;;
+  --signed)
+    build_signed
+    ;;
+  --publish)
+    publish_release
+    ;;
   --restart)
     run_detached --restart-detached
     ;;
@@ -236,7 +308,7 @@ case "${1:-}" in
     install_staged
     ;;
   *)
-    sed -n '2,9p' "$SELF" | sed 's/^# \{0,1\}//'
+    sed -n '2,11p' "$SELF" | sed 's/^# \{0,1\}//'
     exit 2
     ;;
 esac

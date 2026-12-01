@@ -24,6 +24,15 @@ When Dean asks to update T3 Code everywhere, on his network or on his other mach
 
 It restarts T3 Code on each machine, which ends the threads running there, so tell Dean before you start. The script holds the machine list. Never copy that list, a machine name or an address into this repo.
 
+## Release to the team
+
+The team downloads signed builds from the fork's GitHub releases, and the app updates itself from them. Only on Dean's ask:
+
+1. Commit everything; `--signed` refuses a dirty tree.
+2. Run `scripts/update-sv-app.sh --signed` in the background. It signs and notarizes, about 15 minutes. macOS may ask Dean once to let `codesign` use the certificate's key.
+3. Push the branch, then run `scripts/update-sv-app.sh --publish`. Publishing is public and outward-facing, so it needs Dean's go-ahead in that turn.
+4. To install that build here too, run `scripts/update-sv-app.sh --no-build`.
+
 ## T3 Code is broken
 
 Fix Dean's app first, and find the cause second.
