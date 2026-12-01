@@ -12,7 +12,7 @@ set -euo pipefail
 
 APP_NAME="T3 Code (SV)"
 LEGACY_NAME="T3 Code (Deno)"
-BUNDLE_ID="com.t3tools.t3code.deno"
+BUNDLE_ID="io.seniorverse.t3code"
 INSTALL_DIR="${T3_SV_INSTALL_DIR:-/Applications}"
 APP_PATH="$INSTALL_DIR/$APP_NAME.app"
 STATE_DIR="${T3_SV_STATE_DIR:-$HOME/Library/Caches/t3code-sv}"
