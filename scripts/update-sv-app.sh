@@ -85,16 +85,33 @@ release_version() {
   echo "$major.$minor.$((${last:-$floor} + 1))"
 }
 
+# Notarizes with the App Store Connect API key in ~/.appstoreconnect where there is one, otherwise
+# with the Apple ID in T3_SV_APPLE_ID and fastlane's app-specific password.
+notarize_env() {
+  local cfg="$HOME/.appstoreconnect/config.json" key
+  if [ -f "$cfg" ]; then
+    key="$(node -p "require('$cfg').keyPath")"
+    printf '%s\n' "APPLE_API_KEY=${key/#\~/$HOME}" \
+      "APPLE_API_KEY_ID=$(node -p "require('$cfg').keyId")" \
+      "APPLE_API_ISSUER=$(node -p "require('$cfg').issuerId")"
+    return 0
+  fi
+  [ -n "${T3_SV_APPLE_ID:-}" ] && [ -n "${FASTLANE_APPLE_APPLICATION_SPECIFIC_PASSWORD:-}" ] ||
+    die "no notarization login: add ~/.appstoreconnect, or set T3_SV_APPLE_ID with FASTLANE_APPLE_APPLICATION_SPECIFIC_PASSWORD"
+  printf '%s\n' "APPLE_ID=$T3_SV_APPLE_ID" \
+    "APPLE_APP_SPECIFIC_PASSWORD=$FASTLANE_APPLE_APPLICATION_SPECIFIC_PASSWORD" \
+    "APPLE_TEAM_ID=$TEAM_ID"
+}
+
 build_signed() {
-  local cfg="$HOME/.appstoreconnect/config.json" version key
-  [ -f "$cfg" ] || die "no App Store Connect key config at $cfg"
+  local version line notarize=()
+  while IFS= read -r line; do notarize+=("$line"); done < <(notarize_env)
+  [ "${#notarize[@]}" -gt 0 ] || exit 1
   security find-identity -v -p codesigning | grep -q "Developer ID Application: .*($TEAM_ID)" ||
     die "no Developer ID Application certificate for team $TEAM_ID in the keychain"
   cd "$REPO"
   [ -z "$(git status --porcelain)" ] || die "commit first: a release builds only committed code"
   version="$(release_version)"
-  key="$(node -p "require('$cfg').keyPath")"
-  key="${key/#\~/$HOME}"
   export PATH="$HOME/.cargo/bin:$HOME/.local/share/vite-plus/bin:$PATH"
   command -v vp >/dev/null || die "vp is not installed"
   echo "building signed $version from $(git rev-parse --short HEAD), about 15 minutes with notarization..."
@@ -103,9 +120,7 @@ build_signed() {
     T3CODE_DESKTOP_SIGNED=true \
     T3CODE_DESKTOP_VERSION="$version" \
     T3CODE_DESKTOP_UPDATE_REPOSITORY="$RELEASE_REPO" \
-    APPLE_API_KEY="$key" \
-    APPLE_API_KEY_ID="$(node -p "require('$cfg').keyId")" \
-    APPLE_API_ISSUER="$(node -p "require('$cfg').issuerId")" \
+    "${notarize[@]}" \
     vp run dist:desktop:dmg:arm64
   codesign --verify --deep --strict "$REPO/release/mac-arm64/$APP_NAME.app" 2>/dev/null ||
     echo "note: could not verify the app bundle under release/mac-arm64"
