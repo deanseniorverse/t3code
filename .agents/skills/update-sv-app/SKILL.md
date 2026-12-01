@@ -29,7 +29,7 @@ It restarts T3 Code on each machine, which ends the threads running there, so te
 The team downloads signed builds from the fork's GitHub releases, and the app updates itself from them. Only on Dean's ask:
 
 1. Commit everything; `--signed` refuses a dirty tree.
-2. Run `T3_SV_APPLE_ID=<Dean's Apple ID, the username in the platform repo's Fastfile> scripts/update-sv-app.sh --signed` in the background. It signs and notarizes, about 15 minutes. macOS may ask Dean once to let `codesign` use the certificate's key.
+2. Run `T3_SV_APPLE_ID=<Dean's Apple ID> scripts/update-sv-app.sh --signed` in the background. It signs and notarizes, about 15 minutes. macOS may ask Dean once to let `codesign` use the certificate's key.
 3. Push the branch, then run `scripts/update-sv-app.sh --publish`. Publishing is public and outward-facing, so it needs Dean's go-ahead in that turn.
 4. To install that build here too, run `scripts/update-sv-app.sh --no-build`.
 

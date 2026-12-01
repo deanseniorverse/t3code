@@ -6992,8 +6992,8 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
   });
 
   it.effect.each([
-    { mode: "worktree", head: "seniorverse/clients", isCrossRepository: false },
-    { mode: "local", head: "seniorverse/clients", isCrossRepository: false },
+    { mode: "worktree", head: "acme/web", isCrossRepository: false },
+    { mode: "local", head: "acme/web", isCrossRepository: false },
     { mode: "worktree", head: "someone/clients", isCrossRepository: true },
   ] as const)(
     "refuses another repository's PR and leaves the workspace unchanged ($mode, head $head)",
@@ -7009,7 +7009,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
         yield* configureVisibleRemoteUrlWithLocalRewrite(
           repoDir,
           "origin",
-          "git@github.com:seniorverse/framework.git",
+          "git@github.com:acme/docs.git",
           frameworkDir,
         );
         const before = yield* workspaceGitState(repoDir);
@@ -7018,7 +7018,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
             pullRequest: {
               number: 327,
               title: "Clients PR",
-              url: "https://github.com/seniorverse/clients/pull/327",
+              url: "https://github.com/acme/web/pull/327",
               baseRefName: "main",
               headRefName: "feature/clients-work",
               state: "open",
@@ -7032,14 +7032,14 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
 
         const error = yield* preparePullRequestThread(manager, {
           cwd: repoDir,
-          reference: "https://github.com/seniorverse/clients/pull/327",
+          reference: "https://github.com/acme/web/pull/327",
           mode,
         }).pipe(Effect.flip);
 
         expect(error).toMatchObject({
           _tag: "GitManagerError",
           detail:
-            "`seniorverse/clients#327` belongs to `seniorverse/clients`, but this project's remotes point at `seniorverse/framework`. Open it from a `seniorverse/clients` project.",
+            "`acme/web#327` belongs to `acme/web`, but this project's remotes point at `acme/docs`. Open it from a `acme/web` project.",
         });
         expect(yield* workspaceGitState(repoDir)).toEqual(before);
         expect(providerCalls.some((call) => call.operation === "checkoutChangeRequest")).toBe(
@@ -7062,7 +7062,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
     },
     {
       name: "an SSH alias host",
-      remotes: { origin: "git@github-ford:pingdotgg/codething-mvp.git" },
+      remotes: { origin: "git@github-work:pingdotgg/codething-mvp.git" },
     },
   ])("checks out a PR whose base matches $name", ({ remotes }) =>
     Effect.gen(function* () {
@@ -7088,18 +7088,13 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
     Effect.gen(function* () {
       const repoDir = yield* makeTempDir("t3code-git-manager-");
       yield* initRepo(repoDir);
-      yield* runGit(repoDir, [
-        "remote",
-        "add",
-        "origin",
-        "git@github-ford:seniorverse/clients.git",
-      ]);
+      yield* runGit(repoDir, ["remote", "add", "origin", "git@github-work:acme/web.git"]);
       const { manager } = yield* makeManager({
         providerScenario: {
           pullRequest: {
             number: 1,
             title: "Framework PR",
-            url: "https://github.com/seniorverse/framework/pull/1",
+            url: "https://github.com/acme/docs/pull/1",
             baseRefName: "main",
             headRefName: "feature/framework-work",
             state: "open",
@@ -7113,7 +7108,7 @@ it.layer(layerGitManagerTest)("GitManager", (it) => {
         mode: "worktree",
       }).pipe(Effect.flip);
 
-      expect(error.message).toContain("belongs to `seniorverse/framework`");
+      expect(error.message).toContain("belongs to `acme/docs`");
     }),
   );
 

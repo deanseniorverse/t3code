@@ -73,10 +73,10 @@ describe("createSpecQuestionActions", () => {
     expect(h.readFile).toHaveBeenCalledTimes(2);
     expect(h.startTurn).not.toHaveBeenCalled();
 
-    await expect(h.actions.answer(second!, "b. but per center")).resolves.toBe(true);
+    await expect(h.actions.answer(second!, "b. but per team")).resolves.toBe(true);
     expect(parseSpecQuestions(h.contents()).map((question) => question.answer)).toEqual([
       "a",
-      "b. but per center",
+      "b. but per team",
     ]);
     expect(h.startTurn).toHaveBeenCalledTimes(1);
     expect(h.startTurn).toHaveBeenCalledWith({
@@ -101,7 +101,7 @@ describe("createSpecQuestionActions", () => {
     const [first] = parseSpecQuestions(QUESTIONS);
     const gone = { ...first!, number: 9 };
 
-    await expect(h.actions.assign(gone, "Paul Staff")).rejects.toThrow(
+    await expect(h.actions.assign(gone, "Jane Smith")).rejects.toThrow(
       "Q9 is no longer in specs/2026-10-photos/questions.yml.",
     );
     expect(h.writeFile).not.toHaveBeenCalled();

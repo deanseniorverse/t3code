@@ -224,7 +224,7 @@ function SpecQuestionsCard(props: {
               placeholder={
                 selected === null
                   ? gt("Type your own answer, or a comment")
-                  : gt('Optional tweak to {option}, e.g. "but per center"', { option: selected })
+                  : gt('Optional tweak to {option}, e.g. "but per team"', { option: selected })
               }
               onChange={(event) => setNote(event.currentTarget.value)}
             />
@@ -235,7 +235,7 @@ function SpecQuestionsCard(props: {
                   autoFocus
                   value={assignee}
                   disabled={locked}
-                  placeholder={gt("Full Company OS name, e.g. Paul Staff")}
+                  placeholder={gt("Full Company OS name, e.g. Jane Smith")}
                   onChange={(event) => setAssignee(event.currentTarget.value)}
                 />
                 <Button

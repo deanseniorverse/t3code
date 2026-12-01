@@ -23,10 +23,10 @@ Each update replays the fork onto the newest upstream `main` and force-pushes `s
 ### 1. T3 Code (SV) desktop app
 
 - **Goal:** install the fork next to the official T3 Code (Beta) instead of replacing it.
-- **What:** its own product name, bundle id `io.seniorverse.t3code` (an App ID on the Seniorverse team, PR8TC238LJ) and Electron profile folder, so window state, keychain item and single-instance lock are separate. Both apps share the same T3 home, so only one runs at a time.
+- **What:** its own product name, bundle id `io.seniorverse.t3code` (an App ID on the signing team) and Electron profile folder, so window state, keychain item and single-instance lock are separate. Both apps share the same T3 home, so only one runs at a time.
 - **Move from the old name:** `retire_legacy_app` in `scripts/update-sv-app.sh` quits the app under its old name, moves it to `~/Library/Caches/t3code-sv/legacy.app`, and renames its profile folder to `t3code-sv` so settings carry over. It is temporary: delete it, with `LEGACY_NAME` and `LEGACY_DATA`, once Dean's Macs have each installed T3 Code (SV) through the script.
 - **Update:** `scripts/update-sv-app.sh` builds this checkout, quits the app, installs and reopens it, with a macOS notification before the quit and after the install, both saying to open the app by hand if it does not come back; `--no-build` skips the build, `--rollback` swaps back, `--restart` quits and reopens it, `--status` shows what is installed. It keeps working after the app quits, so an agent inside T3 Code can run it. If T3 Code is broken, run `claude` in Terminal from this folder and use `/update-sv-app`. To update every machine at once, run Dean's personal script `t3-sv-update-all`, which lives outside this repo.
-- **Team releases:** the team installs signed builds from the fork's GitHub releases (`deanseniorverse/t3code`, public), and the app updates itself from them. `--signed` builds one on Dean's Mac: signed with the "Developer ID Application: Seniorverse, LLC" certificate (in `seniorverse/match` as `developer_id`, created with `fastlane match developer_id`) and notarized with Dean's Apple ID (`T3_SV_APPLE_ID`, the username in the platform repo's Fastfile) and fastlane's app-specific password (`FASTLANE_APPLE_APPLICATION_SPECIFIC_PASSWORD`, already in Dean's environment), or with an App Store Connect API key in `~/.appstoreconnect` on a Mac that has one. It needs a clean, committed tree. `--publish` uploads the newest signed build, after the branch is pushed. Release versions are upstream's `major.minor` with patch × 100 + n (upstream 0.1.13 gives 0.1.1301, 0.1.1302, …), so they stay plain semver for the stable update channel and sort above every earlier release. Signed builds skip upstream's passkey signing, which needs a provisioning profile and upstream's Clerk domains (`build-desktop-artifact.ts`, `configuredMacPasskeySigning`).
+- **Team releases:** the team installs signed builds from the fork's GitHub releases (`deanseniorverse/t3code`, public), and the app updates itself from them. `--signed` builds one on Dean's Mac: signed with the "Developer ID Application: Seniorverse, LLC" certificate (kept in the team's fastlane match repo as `developer_id`) and notarized with Dean's Apple ID (`T3_SV_APPLE_ID`) and fastlane's app-specific password (`FASTLANE_APPLE_APPLICATION_SPECIFIC_PASSWORD`, already in Dean's environment), or with an App Store Connect API key in `~/.appstoreconnect` on a Mac that has one. It needs a clean, committed tree. `--publish` uploads the newest signed build, after the branch is pushed. Release versions are upstream's `major.minor` with patch × 100 + n (upstream 0.1.13 gives 0.1.1301, 0.1.1302, …), so they stay plain semver for the stable update channel and sort above every earlier release. Signed builds skip upstream's passkey signing, which needs a provisioning profile and upstream's Clerk domains (`build-desktop-artifact.ts`, `configuredMacPasskeySigning`).
 - **Where:** `apps/desktop/package.json`, `apps/desktop/src/app/DesktopEnvironment.ts`, `DesktopUserData.ts`, `packages/contracts/src/ipc.ts`, `scripts/build-desktop-artifact.ts` (+ tests), `scripts/update-sv-app.sh`, `.agents/skills/update-sv-app/`.
 - **Rebase risk:** upstream changes to app identity or the artifact script. Re-apply the id and name.
 - **Check after a rebase:** the DMG installs as "T3 Code (SV)" beside "T3 Code (Beta)".
@@ -40,18 +40,18 @@ Each update replays the fork onto the newest upstream `main` and force-pushes `s
 
 ### 5. Threads can attach extra folders
 
-- **Goal:** one thread drives a framework spec across sibling repos (framework, clients, services).
+- **Goal:** one thread drives a spec across sibling repos, such as a docs repo and the code repos it plans for.
 - **What:** threads carry an optional `folders` list, set by `thread.metadata.update` and the `t3_thread_update` MCP tool's `set_folders` action. Attached folders count as known workspaces, like project roots.
 - **Where:** `apps/server/src/mcp/ThreadMetadataMcpService.ts`, `apps/server/src/mcp/toolkits/orchestrator/tools.ts`, `apps/server/src/orchestration-v2/{Orchestrator,ProjectionStore}.ts`, `apps/server/src/workspace/KnownWorkspaces.ts`, `packages/contracts/src/{orchestrationV2,threadMetadataMcp}.ts`, `packages/client-runtime/src/state/models.ts`, `apps/server/src/provider/agentContextBudget.json`.
 - **Rebase risk:** high (contracts, projections, MCP tool descriptions). Re-run the agent context budget check after touching tool text.
-- **Upstream overlap:** upstream's multi-repo projects (#35925, `docs/user/multi-repo-projects.md`) track folders per project or build per-thread task folders of new worktrees; neither attaches an existing checkout that differs per thread, such as a spec's `platform-<slug>`.
+- **Upstream overlap:** upstream's multi-repo projects (#35925, `docs/user/multi-repo-projects.md`) track folders per project or build per-thread task folders of new worktrees; neither attaches an existing checkout that differs per thread, such as a spec's feature worktree.
 
 ### 6. Files and Diff switch between a thread's repositories
 
 - **Goal:** review every repo a spec thread touched from one thread.
 - **What:** with attached folders, a row of repository pills sits under the Files and Diff headers; the selected one is filled. Files opens that repo as a folder. Diff shows its branch and working-tree changes (turn checkpoints cover only the thread's own checkout). Clicking a file in another repo's diff opens it by absolute path.
 - **Where:** `apps/web/src/components/ThreadRepoPills.tsx`, `DiffPanel.tsx`, `DiffPanelShell.tsx`, `chat/RightPanelSurfaceContent.tsx`, `apps/web/src/diffFileActions.ts` (+ test).
-- **Check after a rebase:** a thread with framework-main attached → Changes → framework-main tab → click a file; it opens.
+- **Check after a rebase:** a thread with a second repo attached → Changes → that repo's tab → click a file; it opens.
 
 ### 7. Thread list sorted by status
 
@@ -68,7 +68,7 @@ Each update replays the fork onto the newest upstream `main` and force-pushes `s
 
 - **Goal:** answer a spec's open questions without leaving T3, see the spec and its ticket from the thread, and have threads waiting on an answer rise to the top. Works with any spec system that uses this format.
 - **What:**
-  - One format: `questions.yml` as the framework's `pb-questions` defines it. A folder spec keeps it as a file; a single-file spec keeps the same YAML in a fenced block under `## Open Questions`.
+  - One format: `questions.yml` in the `pb-questions` format. A folder spec keeps it as a file; a single-file spec keeps the same YAML in a fenced block under `## Open Questions`.
   - A thread's slug is its title, then its branch's last part, in any lowercase kebab form. T3 looks in its worktree, attached folders and projects, in that order.
   - Each repo can commit a `t3-specs.json` listing spec paths, ticket link and answers-complete message. With none, T3 uses `specs/<slug>/spec.md` and `questions.yml`, with no ticket link.
   - `t3-specs.json` is shared with everyone working in that repo's factory setup, so it holds team-wide configuration only. Never put personal information in it, such as a person's name or a token.
@@ -104,7 +104,7 @@ Each update replays the fork onto the newest upstream `main` and force-pushes `s
 ### 11. Pull requests only check out in their own repository
 
 - **Goal:** opening another repository's PR from a thread can't put its code, remote and worktree in the wrong repo.
-- **What:** `preparePullRequestThread` fails before any write unless the PR's base repository matches a raw `remote.<name>.url` of the workspace. An SSH alias host with no dot, such as `github-ford`, compares by path. The PR detail reports `checkoutAvailable`, and web disables Check out and the PR row's Resolve and Fix with the reason. The machine picker then lists only machines holding the PR's repository. Web and mobile show a `GitManagerError`'s detail without its prefix. Linking and reading a foreign PR stay available.
+- **What:** `preparePullRequestThread` fails before any write unless the PR's base repository matches a raw `remote.<name>.url` of the workspace. An SSH alias host with no dot, such as `github-work`, compares by path. The PR detail reports `checkoutAvailable`, and web disables Check out and the PR row's Resolve and Fix with the reason. The machine picker then lists only machines holding the PR's repository. Web and mobile show a `GitManagerError`'s detail without its prefix. Linking and reading a foreign PR stay available.
 - **Where:** `apps/server/src/git/pullRequestCheckoutGuard.ts`, `apps/server/src/git/GitManager.ts`, `apps/server/src/pullRequest/PullRequestService.ts`, `packages/contracts/src/{git,pullRequest}.ts`, `apps/web/src/components/pullRequest/{PullRequestDetailPanel,PullRequestDetailActions}.tsx, usePullRequestActions.ts`, `pullRequestDetail.logic.ts`, `pullRequestProjectAssignment.logic.ts`, `apps/web/src/components/chat/ThreadDetailsPrRow.tsx`, `apps/web/src/components/PullRequestThreadDialog.tsx`, `apps/mobile/src/state/threadOutboxDelivery.ts`.
 - **Rebase risk:** medium. Upstream may change `preparePullRequestThread` or the panel's handoff; the guard must stay ahead of the `input.mode` split. Upstream's local-remote test fixtures will fail the guard until they use a visible URL.
 - **Check after a rebase:** run the `refuses another repository's PR` cases in `apps/server/src/git/GitManager.test.ts`.

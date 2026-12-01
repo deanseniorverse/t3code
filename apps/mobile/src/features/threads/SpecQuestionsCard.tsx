@@ -283,7 +283,7 @@ export function SpecQuestionsCard(props: {
           placeholder={
             selected === null
               ? gt("Type your own answer, or a comment")
-              : gt('Optional tweak to {option}, e.g. "but per center"', { option: selected })
+              : gt('Optional tweak to {option}, e.g. "but per team"', { option: selected })
           }
           className={cn("min-h-[54px]", INPUT_CLASS_NAME)}
         />
@@ -294,7 +294,7 @@ export function SpecQuestionsCard(props: {
               autoFocus
               editable={!locked}
               onChangeText={setAssignee}
-              placeholder={gt("Full Company OS name, e.g. Paul Staff")}
+              placeholder={gt("Full Company OS name, e.g. Jane Smith")}
               className={INPUT_CLASS_NAME}
             />
             <View className="flex-row gap-2">

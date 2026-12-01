@@ -2870,14 +2870,14 @@ describe("EnvironmentRegistry nicknames", () => {
 
         yield* registry.register(
           new RelayConnectionRegistration({
-            target: new RelayConnectionTarget({ environmentId, label: "Dean's Air" }),
+            target: new RelayConnectionTarget({ environmentId, label: "Alex's Air" }),
           }),
         );
         expect(yield* labelOf(environmentId)).toBe("Air");
 
         const lanTarget = new BearerConnectionTarget({
           environmentId,
-          label: "Dean's Air",
+          label: "Alex's Air",
           connectionId: "bearer:lan",
         });
         yield* registry.register(

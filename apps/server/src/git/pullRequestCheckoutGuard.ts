@@ -40,7 +40,7 @@ function remoteMatchesRepository(remoteUrl: string, pullRequestKey: string): boo
   ) {
     return true;
   }
-  // An SSH alias such as `github-ford` names no real host, so only its path can be compared.
+  // An SSH alias such as `github-work` names no real host, so only its path can be compared.
   const remote = parseGitRemoteRepository(remoteUrl);
   return (
     remote !== null &&

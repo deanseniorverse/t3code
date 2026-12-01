@@ -33,7 +33,7 @@ const QUESTIONS = `questions:
       - key: a
         text: "Defer it."
     comments:
-      - by: "Paul Staff"
+      - by: "Jane Smith"
         at: "2026-10-20"
         text: "Leaning a"
     answer: a
@@ -41,7 +41,7 @@ const QUESTIONS = `questions:
 
 describe("specQuestions", () => {
   it("finds the slug from the title, then the branch", () => {
-    expect(specSlugForThread({ branch: "dean/photos", title: "Photos work" })).toBe("photos");
+    expect(specSlugForThread({ branch: "alex/photos", title: "Photos work" })).toBe("photos");
     expect(specSlugForThread({ branch: "shared-branch", title: "auth-workspaces" })).toBe(
       "auth-workspaces",
     );
@@ -94,7 +94,7 @@ describe("specQuestions", () => {
       answer: null,
     });
     expect(questions[1]?.comments).toEqual([
-      { by: "Paul Staff", at: "2026-10-20", text: "Leaning a" },
+      { by: "Jane Smith", at: "2026-10-20", text: "Leaning a" },
     ]);
     expect(openSpecQuestions(questions).map((question) => question.number)).toEqual([1]);
   });
@@ -102,27 +102,27 @@ describe("specQuestions", () => {
   it("writes one people-owned field and leaves the rest of the file as written", () => {
     const answered = editSpecQuestionsFile("questions.yml", QUESTIONS, 1, {
       kind: "answer",
-      answer: "a. but per center",
+      answer: "a. but per team",
     })!;
     expect(answered).toBe(
       QUESTIONS.replace(
         "    answer:\n  - number: 2",
-        '    answer: "a. but per center"\n  - number: 2',
+        '    answer: "a. but per team"\n  - number: 2',
       ),
     );
 
     const assigned = editSpecQuestionsFile("questions.yml", QUESTIONS, 1, {
       kind: "assign",
-      assignee: "Paul Staff",
+      assignee: "Jane Smith",
     })!;
-    expect(parseSpecQuestions(assigned)[0]?.assignee).toBe("Paul Staff");
+    expect(parseSpecQuestions(assigned)[0]?.assignee).toBe("Jane Smith");
 
     const commented = editSpecQuestionsFile("questions.yml", QUESTIONS, 1, {
       kind: "comment",
-      comment: { by: "Dean Mraz", at: "2026-10-30", text: "Ask Paul: per center?" },
+      comment: { by: "Alex Lee", at: "2026-10-30", text: "Ask Jane: per site?" },
     })!;
     expect(parseSpecQuestions(commented)[0]?.comments).toEqual([
-      { by: "Dean Mraz", at: "2026-10-30", text: "Ask Paul: per center?" },
+      { by: "Alex Lee", at: "2026-10-30", text: "Ask Jane: per site?" },
     ]);
     expect(
       editSpecQuestionsFile("questions.yml", QUESTIONS, 9, { kind: "answer", answer: "a" }),
