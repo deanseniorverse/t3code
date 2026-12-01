@@ -11,7 +11,9 @@
 set -euo pipefail
 
 APP_NAME="T3 Code (SV)"
+DATA_DIR="t3code-sv"
 LEGACY_NAME="T3 Code (Deno)"
+LEGACY_DATA="t3code-deno"
 BUNDLE_ID="io.seniorverse.t3code"
 INSTALL_DIR="${T3_SV_INSTALL_DIR:-/Applications}"
 APP_PATH="$INSTALL_DIR/$APP_NAME.app"
@@ -126,16 +128,23 @@ open_app() {
   return 0
 }
 
-# The app was called T3 Code (Deno) until 11/30. Same bundle id and data, so it is moved aside, not kept beside.
+# One-time move from the app's old name; delete once every Mac has run it.
 retire_legacy_app() {
-  [ -d "$INSTALL_DIR/$LEGACY_NAME.app" ] || return 0
-  if ! QUIT_REASON="Restarting as $APP_NAME" quit_app "$LEGACY_NAME"; then
-    echo "FAILED: $LEGACY_NAME did not quit within 60 seconds; nothing changed"
-    return 1
+  if [ -d "$INSTALL_DIR/$LEGACY_NAME.app" ]; then
+    if ! QUIT_REASON="Restarting as $APP_NAME" quit_app "$LEGACY_NAME"; then
+      echo "FAILED: $LEGACY_NAME did not quit within 60 seconds; nothing changed"
+      return 1
+    fi
+    rm -rf "$STATE_DIR/legacy.app"
+    mv "$INSTALL_DIR/$LEGACY_NAME.app" "$STATE_DIR/legacy.app"
+    echo "moved $LEGACY_NAME to $STATE_DIR/legacy.app"
   fi
-  rm -rf "$STATE_DIR/legacy.app"
-  mv "$INSTALL_DIR/$LEGACY_NAME.app" "$STATE_DIR/legacy.app"
-  echo "moved $LEGACY_NAME to $STATE_DIR/legacy.app"
+  [ -z "${T3_SV_INSTALL_DIR:-}" ] || return 0
+  local support="$HOME/Library/Application Support"
+  if [ -d "$support/$LEGACY_DATA" ] && [ ! -e "$support/$DATA_DIR" ]; then
+    mv "$support/$LEGACY_DATA" "$support/$DATA_DIR"
+    echo "moved app data from $LEGACY_DATA to $DATA_DIR"
+  fi
 }
 
 # Runs detached. Swaps the staged app in and restores the old one if the copy fails.

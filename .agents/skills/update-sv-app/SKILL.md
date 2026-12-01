@@ -29,7 +29,7 @@ It restarts T3 Code on each machine, which ends the threads running there, so te
 Fix Dean's app first, and find the cause second.
 
 1. `scripts/update-sv-app.sh --status`, then read the end of `~/Library/Caches/t3code-sv/update.log` if the last update failed.
-2. If it broke right after an update, run `scripts/update-sv-app.sh --rollback` and ask Dean to confirm it opens. The first T3 Code (SV) install has no rollback: it moved the old T3 Code (Deno) app to `~/Library/Caches/t3code-sv/legacy.app`, which Dean can move back to `/Applications/T3 Code (Deno).app` and open.
+2. If it broke right after an update, run `scripts/update-sv-app.sh --rollback` and ask Dean to confirm it opens.
 3. Otherwise read the end of `~/.t3/userdata/logs/desktop-main.log` and the other files in that folder.
 4. Fix the code on `seniorverse`, run `vp run check:changed` (the Windows native-probe test in `scripts/build-desktop-artifact.test.ts` already fails), then update as above. Ask before committing.
 
