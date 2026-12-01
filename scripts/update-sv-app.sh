@@ -1,13 +1,17 @@
 #!/bin/bash
 # Fork-only: builds this checkout and installs it as T3 Code (SV).
 #
-#   scripts/update-sv-app.sh              build, then install
-#   scripts/update-sv-app.sh --no-build   install the newest DMG in release/
-#   scripts/update-sv-app.sh --rollback   swap back to the previous install
-#   scripts/update-sv-app.sh --status     show what is installed
-#   scripts/update-sv-app.sh --restart    quit and reopen the app
-#   scripts/update-sv-app.sh --signed     build a signed, notarized release into release/, no install
-#   scripts/update-sv-app.sh --publish    publish the newest signed build as a GitHub release
+#   scripts/update-sv-app.sh                build signed and notarized, install, then print how to publish
+#   scripts/update-sv-app.sh --unsigned     build unsigned and install, for a quick local test only
+#   scripts/update-sv-app.sh --signed       build signed and notarized into release/, no install
+#   scripts/update-sv-app.sh --publish      publish the newest signed build as a GitHub release
+#   scripts/update-sv-app.sh --no-build     install the newest DMG in release/
+#   scripts/update-sv-app.sh --rollback     swap back to the previous install
+#   scripts/update-sv-app.sh --status       show what is installed
+#   scripts/update-sv-app.sh --restart      quit and reopen the app
+#   scripts/update-sv-app.sh --verify DMG   exit 0 only if the app in DMG is signed and notarized
+#
+# A signed build needs a clean tree, and T3_SV_APPLE_ID in the environment or in .env.local.
 #
 # Safe to run from inside T3 Code: the install runs detached, so it finishes after the app quits.
 set -euo pipefail
@@ -67,7 +71,7 @@ build() {
   command -v vp >/dev/null || die "vp is not installed"
   cd "$REPO"
   [ -z "$(git status --porcelain)" ] || echo "note: building uncommitted changes too"
-  echo "building $(git rev-parse --abbrev-ref HEAD) at $(git rev-parse --short HEAD), about 10 minutes..."
+  echo "building unsigned $(git rev-parse --abbrev-ref HEAD) at $(git rev-parse --short HEAD), about 10 minutes..."
   vp i
   env -u GITHUB_REPOSITORY -u T3CODE_DESKTOP_UPDATE_REPOSITORY vp run dist:desktop:dmg:arm64
 }
@@ -89,6 +93,9 @@ release_version() {
 # with the Apple ID in T3_SV_APPLE_ID and fastlane's app-specific password.
 notarize_env() {
   local cfg="$HOME/.appstoreconnect/config.json" key
+  if [ -z "${T3_SV_APPLE_ID:-}" ] && [ -f "$REPO/.env.local" ]; then
+    T3_SV_APPLE_ID="$(sed -n 's/^T3_SV_APPLE_ID=//p' "$REPO/.env.local" | tail -1)"
+  fi
   if [ -f "$cfg" ]; then
     key="$(node -p "require('$cfg').keyPath")"
     printf '%s\n' "APPLE_API_KEY=${key/#\~/$HOME}" \
@@ -97,7 +104,7 @@ notarize_env() {
     return 0
   fi
   [ -n "${T3_SV_APPLE_ID:-}" ] && [ -n "${FASTLANE_APPLE_APPLICATION_SPECIFIC_PASSWORD:-}" ] ||
-    die "no notarization login: add ~/.appstoreconnect, or set T3_SV_APPLE_ID with FASTLANE_APPLE_APPLICATION_SPECIFIC_PASSWORD"
+    die "no notarization login: add ~/.appstoreconnect, or set T3_SV_APPLE_ID (environment or .env.local) with FASTLANE_APPLE_APPLICATION_SPECIFIC_PASSWORD"
   printf '%s\n' "APPLE_ID=$T3_SV_APPLE_ID" \
     "APPLE_APP_SPECIFIC_PASSWORD=$FASTLANE_APPLE_APPLICATION_SPECIFIC_PASSWORD" \
     "APPLE_TEAM_ID=$TEAM_ID"
@@ -110,7 +117,7 @@ build_signed() {
   security find-identity -v -p codesigning | grep -q "Developer ID Application: .*($TEAM_ID)" ||
     die "no Developer ID Application certificate for team $TEAM_ID in the keychain"
   cd "$REPO"
-  [ -z "$(git status --porcelain)" ] || die "commit first: a release builds only committed code"
+  [ -z "$(git status --porcelain)" ] || die "commit first: a signed build has only committed code (--unsigned builds a dirty tree)"
   version="$(release_version)"
   export PATH="$HOME/.cargo/bin:$HOME/.local/share/vite-plus/bin:$PATH"
   command -v vp >/dev/null || die "vp is not installed"
@@ -124,7 +131,21 @@ build_signed() {
     vp run dist:desktop:dmg:arm64
   codesign --verify --deep --strict "$REPO/release/mac-arm64/$APP_NAME.app" 2>/dev/null ||
     echo "note: could not verify the app bundle under release/mac-arm64"
-  echo "built $REPO/release/T3-Code-$version-arm64.dmg"
+  BUILT_DMG="$REPO/release/T3-Code-$version-arm64.dmg"
+  [ -f "$BUILT_DMG" ] || die "the build did not produce $BUILT_DMG"
+  notarized_app "$BUILT_DMG" || die "the app in $BUILT_DMG is not signed and notarized"
+  echo "built $BUILT_DMG"
+}
+
+# Printed by the detached install, so it reaches update.log even when the install quits the
+# T3 Code session that started it.
+publish_hint() {
+  local version
+  version="$(basename "$BUILT_DMG" | sed -n 's/^T3-Code-\(.*\)-arm64\.dmg$/\1/p')"
+  printf '%s\n' \
+    "Signed $version is ready to release to the team. It is not published." \
+    "To release it: push $(git -C "$REPO" rev-parse --abbrev-ref HEAD), then run scripts/update-sv-app.sh --publish" \
+    "To send it to your other Macs: t3-sv-update-all"
 }
 
 # electron-builder signs and notarizes the app, not the DMG around it.
@@ -275,7 +296,12 @@ install_staged() {
   else
     open_app
   fi
-  notify "Update installed, version $(app_version "$APP_PATH"). Open the app if it did not come back."
+  if [ -n "${T3_SV_PUBLISH_HINT:-}" ]; then
+    notify "Signed $(app_version "$APP_PATH") installed. It is not released to the team yet."
+    echo "$T3_SV_PUBLISH_HINT"
+  else
+    notify "Update installed, version $(app_version "$APP_PATH"). Open the app if it did not come back."
+  fi
   echo "DONE"
 }
 
@@ -304,9 +330,21 @@ mkdir -p "$STATE_DIR"
 
 case "${1:-}" in
   "")
+    build_signed
+    stage_dmg "$BUILT_DMG"
+    T3_SV_PUBLISH_HINT="$(publish_hint)"
+    export T3_SV_PUBLISH_HINT
+    run_detached --install-staged
+    ;;
+  --unsigned)
     build
     stage_dmg "$(newest_dmg)"
     run_detached --install-staged
+    echo "note: this unsigned build is for testing here only; t3-sv-update-all and --publish refuse it"
+    ;;
+  --verify)
+    [ -f "${2:-}" ] || die "usage: --verify <dmg>"
+    notarized_app "$2"
     ;;
   --no-build)
     dmg="$(newest_dmg)"
@@ -342,7 +380,7 @@ case "${1:-}" in
     install_staged
     ;;
   *)
-    sed -n '2,11p' "$SELF" | sed 's/^# \{0,1\}//'
+    sed -n '2,15p' "$SELF" | sed 's/^# \{0,1\}//'
     exit 2
     ;;
 esac
