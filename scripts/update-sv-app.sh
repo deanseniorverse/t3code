@@ -127,13 +127,23 @@ build_signed() {
   echo "built $REPO/release/T3-Code-$version-arm64.dmg"
 }
 
+# electron-builder signs and notarizes the app, not the DMG around it.
+notarized_app() {
+  local mount ok=0
+  mount="$(mktemp -d /tmp/t3-sv-dmg.XXXXXX)"
+  hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$1" >/dev/null
+  spctl -a -t exec "$mount/$APP_NAME.app" 2>/dev/null && xcrun stapler validate -q "$mount/$APP_NAME.app" && ok=1
+  hdiutil detach "$mount" >/dev/null || true
+  rmdir "$mount" 2>/dev/null || true
+  [ "$ok" = 1 ]
+}
+
 publish_release() {
   local dmg version sha files=()
   dmg="$(newest_dmg)"
   version="$(basename "$dmg" | sed -n 's/^T3-Code-\(.*\)-arm64\.dmg$/\1/p')"
   [ -n "$version" ] || die "cannot read a version from $dmg"
-  spctl -a -t open --context context:primary-signature "$dmg" 2>/dev/null ||
-    die "$dmg is not signed and notarized; build it with --signed"
+  notarized_app "$dmg" || die "the app in $dmg is not signed and notarized; build it with --signed"
   grep -q "version: $version\$" "$REPO/release/latest-mac.yml" ||
     die "release/latest-mac.yml is not for $version"
   for f in "$dmg" "$dmg.blockmap" "${dmg%.dmg}.zip" "${dmg%.dmg}.zip.blockmap" "$REPO/release/latest-mac.yml"; do
