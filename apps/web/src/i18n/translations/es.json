@@ -8400,7 +8400,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitud de cambios", "mr": "merge request", "other": "pull request" }
+            {
+              "cr": "solicitud de cambios",
+              "mr": "merge request",
+              "other": "pull request"
+            }
           ]
         ],
         "other": [
@@ -8409,7 +8413,11 @@
           [
             "term",
             "select",
-            { "cr": "solicitudes de cambios", "mr": "merge requests", "other": "pull requests" }
+            {
+              "cr": "solicitudes de cambios",
+              "mr": "merge requests",
+              "other": "pull requests"
+            }
           ]
         ]
       }
@@ -9723,6 +9731,27 @@
   "71469d9788f25f92": "Clic para conservar todo el historial",
   "5ee0a4ddf93a60c6": "Conservar",
   "5f99025eb98f010d": "Compactar",
+  "8818e8d8d5997214": ["Could not update ", ["path"]],
+  "37ff6682d1416b7a": ["Q", ["number"], " assigned to ", ["name"]],
+  "58a92fbcf02d2a07": "All questions answered. Asked the agent to review and replan.",
+  "e8070e7c945eb194": ["Saved the answer to Q", ["number"]],
+  "ecc1e380d781b077": ["Commented on Q", ["number"]],
+  "55862a0a003d1111": "Agent question",
+  "443f3214d7ea395d": ["Spec questions · ", ["count"]],
+  "fd293931413a7e4b": "Hide the spec question",
+  "0d2ccb00c6eeb2ef": "Show the spec question",
+  "19eb4bc57cf2643f": "You",
+  "df47ddb2b5eef23b": "Type your own answer, or a comment",
+  "74540bb60774efc0": ["Optional tweak to ", ["option"], ", e.g. \"but per team\""],
+  "a151954d47d600b1": "Full Company OS name, e.g. Jane Smith",
+  "5c7074c4794f65f2": ["For ", ["name"]],
+  "79e1e315bf9af111": ["Priority ", ["priority"]],
+  "25f457f910ba96b7": "Recommended",
+  "5550b55b17dad46c": "Assign",
+  "74a70575448e22cd": "Answer",
+  "32ad6b9868508897": "Comment",
+  "004d920cebfc7cc2": "Assign to…",
+  "63df00e96bb046c8": "Skip for now",
   "10365074973908d6": "Falló la entrada de voz",
   "0c9a4cf1a81a384e": ["Descargando el modelo ", ["percent"], " %"],
   "b40f317a248dc666": "Grabando",
@@ -10916,6 +10945,27 @@
   ],
   "92347683e33e9f02": "Reenviar a este equipo, para cualquier app aquí",
   "3c7763243445b28d": "Detener servidor",
+  "d3a334f801a42747": "Spec",
+  "59cf0440e2e72094": "No open questions",
+  "85f3330bfdb5f354": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " open question"],
+        "other": [["count"], " open questions"]
+      }
+    ]
+  ],
+  "9c4c2f2c0e4432d3": ["Status: ", ["label"], ". Show ", ["label"], " threads"],
+  "f844ab41a3c9b6c0": [
+    "Show ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " threads in the list"
+  ],
   "98221e86b713e652": "Comprobando…",
   "82bae19370780d87": "Volver a comprobar",
   "16a8dea865f34121": "Proyecto de destino",
@@ -11375,6 +11425,7 @@
   "782f53e41d8cb118": "Acceso completo",
   "6420d1b544e25bc0": "Permite comandos y ediciones sin preguntar.",
   "f3e628efe079a3fc": [["organization"], " limita los hilos a ", ["mode"], "."],
+  "dc15cd8d20f148e5": "Spec and ticket",
   "d7cb45af5c78b157": "Checkout local o worktree",
   "4a5b2fa42b4f00e5": "Rama y pull request",
   "aa3c0b142e86e0b7": "Cambios",
@@ -13626,7 +13677,17 @@
   "ec4bf0bce12d6b9c": "Vinculando...",
   "3e42814d5a07cf27": "Vincular",
   "2fa87a620c5db1e0": "Vincular pull request",
-  "d623762e04508b76": [{ "i": 1, "v": "v" }, " quiere fusionar en ", { "i": 2, "v": "v" }],
+  "d623762e04508b76": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " quiere fusionar en ",
+    {
+      "i": 2,
+      "v": "v"
+    }
+  ],
   "0c29d9cc83d6b7a4": "No se pudo guardar el acceso de los mantenedores",
   "0132728080519974": [
     "No se pudo copiar el enlace de la ",
@@ -15283,7 +15344,14 @@
   "90084d8fffa782d8": "Vinculada por ti",
   "d7ed527e069220cf": "Creada desde este hilo",
   "8f6d43742110dd63": "Vinculada por el agente",
-  "a3d03da7c8b9912e": ["vinculada", " ", { "i": 1, "v": "v" }],
+  "a3d03da7c8b9912e": [
+    "vinculada",
+    " ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3b86a20ad2f01d95": "Encontrada en la pila",
   "edd5611a96a67013": "Descartada",
   "3d6039f3e56f6448": "Esperando el estado del host",
@@ -15316,10 +15384,24 @@
   "5f029a6440de2840": "Elementos vinculados no disponibles",
   "f4c3f09d10b451b3": "El entorno del hilo no está disponible.",
   "d2645d42c8609ac7": [
-    ["count", "plural", { "one": [["count"], " vinculada"], "other": [["count"], " vinculadas"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " vinculada"],
+        "other": [["count"], " vinculadas"]
+      }
+    ]
   ],
   "5b244ccb8a5d771e": [
-    ["count", "plural", { "one": [["count"], " abierta"], "other": [["count"], " abiertas"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " abierta"],
+        "other": [["count"], " abiertas"]
+      }
+    ]
   ],
   "106c1bf3308a8c33": "Siguiendo: el agente se activa cuando terminan las comprobaciones, alguien comenta o la rama tiene conflictos",
   "15a560968264b0ed": "Abrir",
@@ -15374,6 +15456,13 @@
         "other": "pull request"
       }
     ]
+  ],
+  "8e6d3c5b0ad5bba0": [
+    "This project has no remote on ",
+    ["repository"],
+    ". Open it from a ",
+    ["repository"],
+    " project."
   ],
   "3979ff2f2d666a00": "Comprueba que la rama sigue existiendo y que no tiene checkout en otro sitio, y vuelve a intentarlo.",
   "458fa3d4db5c5285": ["Se alcanzó el límite de frecuencia de ", ["providerName"]],
@@ -16009,7 +16098,16 @@
   "e05df18a60c4310e": "Política compartida",
   "1a242d5421628927": "Controla si el trabajo en segundo plano puede ejecutarse cuando vence un intervalo suscrito.",
   "77fdf9a4e5c0285d": "Actualiza en segundo plano el estado de las ramas remotas.",
-  "f611fca39aa67e8f": [["count", "plural", { "one": "segundo", "other": "segundos" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "one": "segundo",
+        "other": "segundos"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "Intervalo de estado de los proveedores",
   "bae66b38e31db722": "Actualiza la disponibilidad, las versiones y el estado de autenticación de los proveedores. Las actualizaciones del catálogo de modelos siguen a las comprobaciones de actualización de proveedores.",
   "4105164e21ea3baf": "Monitor de energía del host",
@@ -18433,9 +18531,6 @@
   "db1e3734340dd332": "No se pudo guardar el permiso de enrutamiento de pull requests",
   "e91d7f236678f00d": ["Enrutamiento de pull requests de ", ["environment"]],
   "ae4761ddc038b102": "Las máquinas en las que confías aquí pueden leer datos de PR a través del acceso al control de versiones de las otras. Activa ambas máquinas. Leer y actuar puede usar permisos más amplios que los de la máquina propietaria. Solo se aplica a este dispositivo.",
-  "add9fe899cdbb545": "Conéctate a este entorno para cambiarle el nombre.",
-  "b628f596e7e9e45d": "Actualiza T3 Code en este entorno para cambiarle el nombre.",
-  "d9b307729a2ddeaf": "Nombre del equipo",
   "7a5b4572ef7aeae7": "Cambiar nombre del entorno",
   "5316e9d9a5da0eb9": [["value"], " s"],
   "0c53d0b57b217d4b": [["value"], " min"],
@@ -21513,6 +21608,20 @@
   "ed6d7d499e49f776": ", en curso",
   "e2d530b6975f1016": "Descartar aviso de actualización del proveedor",
   "3cef7762c22f5fb1": "Descartar hasta que cambie el estado del proveedor",
+  "6c125eddfe2cbca4": "All",
+  "49a58d42bf12205f": "Open",
+  "c9e5ffd249c8cc60": "Input",
+  "78cf7036c6b1aad5": "Failed",
+  "bfb9771e93c3b166": "Done",
+  "be19dec82fceb4bb": "Read",
+  "3e6318aafcebcaf6": "Working",
+  "ba0380e1e162af40": "Waiting",
+  "3f208d9ed7b21a9f": "Snoozed",
+  "5c30cb257ebff4fa": "Settled",
+  "c4664e872a13bbbb": "Filter threads by environment",
+  "52df2c66071357de": "Filter threads by project",
+  "e0b74d6b4e32d3af": "Reset thread filters",
+  "acf1e4647be33b10": "Filter threads by status",
   "0d3c18666db35887": ["Acciones del grupo ", ["name"]],
   "e63f39d2dec63ede": "Desfijar grupo",
   "9f574222c0dc9b59": "Fijar grupo",
@@ -21527,6 +21636,8 @@
   "ec7b0cdfbad3781b": "Búsquedas recientes",
   "864ca44018ff0359": "Borrar historial de búsqueda",
   "fb3e47fd490abb12": "Borrar búsqueda de hilos",
+  "9d86aa16167ae06e": "Show all threads",
+  "e5bb608accc798be": "Show pinned only",
   "dc86c8aff6df73a3": ["Nuevo hilo en el proyecto actual: Shift+clic (", ["shortcut"], ")"],
   "632c589328065f7f": "Nuevo hilo en el proyecto actual: Shift+clic",
   "0470729a34dd357e": [
@@ -23075,6 +23186,8 @@
   "ed5a32eddd489a9d": "Esperando a que el equipo se conecte",
   "90dc1a10c5f91071": ["No se pudieron listar los destinos fijados: ", ["cause"]],
   "a76c815f75905b7c": ["No se pudo fijar la conexión: ", ["cause"]],
+  "0b29b4e3c22e9f02": ["Could not list environment nicknames: ", ["cause"]],
+  "fdf94c1a73b44f10": ["Could not set environment nickname: ", ["cause"]],
   "2738331b829934c0": "No se pudo fijar el entorno",
   "97f8c83ea826b655": "No se pudo desfijar el entorno",
   "fd9d8d170c75cbb5": "Error al fijar el entorno.",
@@ -23334,6 +23447,13 @@
   "6793112a0a873441": "Gestionar clave",
   "172bd168010e1783": "Ningún modelo de voz coincide.",
   "15cf1e5f6faf65ee": "Ninguna voz coincide.",
+  "e5998552f8cae195": "Could not rename environment",
+  "4923c585c65c7ea2": "The name was not saved.",
+  "ee9884a3c1023536": [
+    "The new name shows on this device only. Leave it blank to use ",
+    ["fallback"],
+    "."
+  ],
   "466fedece1f482ae": "Modelo",
   "b04d07a7e53f477b": "El modelo de OpenRouter que transcribe tu dictado.",
   "e7099a2abf7a2773": "tts texto a voz hablar leer en voz alta voz reproducción Grok OpenRouter ElevenLabs",
@@ -23701,8 +23821,21 @@
   "a0a40e4f3b7652dd": ["Entradas del ", ["label"]],
   "6bfbb7478e35f0f6": "diccionario",
   "08af79b31299d04c": [
-    { "i": 1, "v": "v" },
-    { "t": "span", "i": 2, "c": [" a través de ", { "i": 3, "v": "v" }] }
+    {
+      "i": 1,
+      "v": "v"
+    },
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        " a través de ",
+        {
+          "i": 3,
+          "v": "v"
+        }
+      ]
+    }
   ],
   "1d39176684bf17b3": "No se pudieron insertar las instrucciones de la habilidad. Elige un archivo de habilidad local completo y legible.",
   "c626556267b04869": "No se envió el dictado. Guarda de forma segura o elimina las claves del borrador original y vuelve a enviarlo.",

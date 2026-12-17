@@ -14,6 +14,7 @@ import {
   removeConnectionFromCatalog,
   setConnectionEnabledInCatalog,
   setConnectionPinnedInCatalog,
+  setEnvironmentNicknameInCatalog,
   setLastConnectedRouteInCatalog,
   setRoutesInCatalog,
   replaceCatalogValue,
@@ -157,6 +158,10 @@ const PERSISTENCE_FAILURE = {
     msg`Could not set connection enabled: ${{ cause }}`,
   "set-connection-pinned": ({ cause }: { cause: string }) =>
     msg`Could not set connection pinned: ${{ cause }}`,
+  "list-environment-nicknames": ({ cause }: { cause: string }) =>
+    msg`Could not list environment nicknames: ${{ cause }}`,
+  "set-environment-nickname": ({ cause }: { cause: string }) =>
+    msg`Could not set environment nickname: ${{ cause }}`,
   "load-shell": ({ cause }: { cause: string }) => msg`Could not load shell: ${{ cause }}`,
   "save-shell": ({ cause }: { cause: string }) => msg`Could not save shell: ${{ cause }}`,
   "load-thread": ({ cause }: { cause: string }) => msg`Could not load thread: ${{ cause }}`,
@@ -785,6 +790,10 @@ export const layer = Layer.effectContext(
         Effect.map((document) => document.disabledEnvironmentIds),
         Effect.mapError((cause) => persistenceError("list-disabled-targets", cause)),
       ),
+      listNicknames: catalog.read.pipe(
+        Effect.map((document) => document.environmentNicknames),
+        Effect.mapError((cause) => persistenceError("list-environment-nicknames", cause)),
+      ),
       listRemoved: catalog.readStored.pipe(
         Effect.map((document) => document.removedEnvironmentIds ?? []),
         Effect.mapError((cause) => persistenceError("list-targets", cause)),
@@ -828,6 +837,15 @@ export const layer = Layer.effectContext(
           return catalog
             .update((document) => setConnectionEnabledInCatalog(document, environmentId, enabled))
             .pipe(Effect.mapError((cause) => persistenceError("set-connection-enabled", cause)));
+        },
+      ),
+      setNickname: Effect.fn("Persistence.ConnectionRegistrationStore.setNickname")(
+        function (environmentId, nickname) {
+          return catalog
+            .update((document) =>
+              setEnvironmentNicknameInCatalog(document, environmentId, nickname),
+            )
+            .pipe(Effect.mapError((cause) => persistenceError("set-environment-nickname", cause)));
         },
       ),
       forgetRemoved: catalog

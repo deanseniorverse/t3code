@@ -22,6 +22,7 @@ const emptyCatalog = {
   remoteDpopTokens: [],
   disabledEnvironmentIds: [],
   pinnedEnvironmentIds: [],
+  environmentNicknames: [],
 } as const;
 const decodeCatalog = Schema.decodeUnknownSync(Schema.fromJsonString(ConnectionCatalogDocument));
 const encodeCatalog = Schema.encodeSync(Schema.fromJsonString(ConnectionCatalogDocument));

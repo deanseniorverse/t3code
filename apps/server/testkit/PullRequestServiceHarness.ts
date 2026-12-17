@@ -1,8 +1,12 @@
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- the fixture-path check must not yield, or a refresh misses the tick its test waits.
+import * as NodeFS from "node:fs";
+
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
   CommandId,
   EventId,
+  GitCommandError,
   type OrchestrationProjectShell,
   type RepositoryIdentity,
   type ServerSettings,
@@ -44,6 +48,7 @@ import * as PullRequestReadCache from "../src/pullRequest/PullRequestReadCache.t
 import * as PullRequestService from "../src/pullRequest/PullRequestService.ts";
 import * as ServerSettingsService from "../src/serverSettings.ts";
 import * as SourceControlProviderRegistry from "../src/sourceControl/SourceControlProviderRegistry.ts";
+import * as GitVcsDriver from "../src/vcs/GitVcsDriver.ts";
 import * as VcsDriverRegistry from "../src/vcs/VcsDriverRegistry.ts";
 import * as VcsProcess from "../src/vcs/VcsProcess.ts";
 import * as WorkspacePaths from "../src/workspace/WorkspacePaths.ts";
@@ -236,6 +241,32 @@ export function makePullRequestServiceHarness(
 
     const layerProjectStore = ProjectStore.layer.pipe(Layer.provide(layerDatabase));
 
+    // Reads each project's raw remotes for the checkout guard (FORK.md #11). A fixture project's
+    // path such as `/a` is not on disk, so git fails there at once and reads keep their timing.
+    const layerGit = Layer.effect(
+      GitVcsDriver.GitVcsDriver,
+      Effect.map(Effect.service(GitVcsDriver.GitVcsDriver), (git) =>
+        GitVcsDriver.GitVcsDriver.of({
+          ...git,
+          execute: (options) =>
+            NodeFS.existsSync(options.cwd)
+              ? git.execute(options)
+              : Effect.fail(
+                  new GitCommandError({
+                    operation: options.operation,
+                    command: "git",
+                    cwd: options.cwd,
+                    detail: "The fixture project's path is not on disk.",
+                  }),
+                ),
+        }),
+      ),
+    ).pipe(
+      Layer.provide(GitVcsDriver.layer),
+      Layer.provide(layerServerConfig),
+      Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+    );
+
     const layerDeps = Layer.mergeAll(
       layerDatabase,
       layerProjectStore,
@@ -253,6 +284,7 @@ export function makePullRequestServiceHarness(
         ? SourceControlRateLimit.layer
         : Layer.succeed(SourceControlRateLimit.SourceControlRateLimit, input.rateLimits),
       PullRequestFilesViewed.layer.pipe(Layer.provide(layerDatabase)),
+      layerGit,
     ).pipe(Layer.provideMerge(NodeCrypto.layer));
 
     const layerAll = PullRequestService.layer.pipe(Layer.provideMerge(layerDeps));

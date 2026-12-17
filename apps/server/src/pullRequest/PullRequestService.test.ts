@@ -8,6 +8,7 @@ import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Fiber from "effect/Fiber";
+import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Stream from "effect/Stream";
@@ -35,6 +36,8 @@ import {
   type PullRequestProviderApi,
 } from "@t3tools/source-control-core/server/PullRequestProvider";
 import { makePullRequestServiceHarness } from "../../testkit/PullRequestServiceHarness.ts";
+import * as ServerConfig from "../config.ts";
+import * as GitVcsDriver from "../vcs/GitVcsDriver.ts";
 import { resolveTarget } from "./pullRequestTarget.ts";
 
 function project(input: {
@@ -142,6 +145,69 @@ it.effect("reads maintainer edits and changes them through the update command", 
     yield* service.update({ ...ref, maintainerCanModify: false });
     assert.strictEqual((yield* service.detail(ref)).maintainerCanModify, false);
   }),
+);
+
+it.effect.each([
+  {
+    name: "no remote on the repository",
+    remotes: [["origin", "git@github.com:acme/framework.git"]],
+    expected: false,
+  },
+  {
+    name: "a matching remote other than origin",
+    remotes: [
+      ["origin", "https://github.com/me/fork.git"],
+      ["upstream", "git@github.com:Acme/Web.git"],
+    ],
+    expected: true,
+  },
+  { name: "an unreadable checkout", remotes: null, expected: undefined },
+] as const)("reports checkout availability with $name", ({ remotes, expected }) =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const root = yield* fs.makeTempDirectoryScoped({ prefix: "t3-pr-checkout-" });
+    if (remotes !== null) {
+      yield* Effect.gen(function* () {
+        const git = yield* GitVcsDriver.GitVcsDriver;
+        const run = (...args: ReadonlyArray<string>) =>
+          git.execute({ operation: "PullRequestService.test.git", cwd: root, args });
+        yield* run("init");
+        for (const [name, url] of remotes) yield* run("remote", "add", name, url);
+      }).pipe(
+        Effect.provide(
+          GitVcsDriver.layer.pipe(
+            Layer.provide(ServerConfig.layerTest(root, root)),
+            Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+          ),
+        ),
+      );
+    }
+    const service = yield* makeService({
+      projects: [
+        project({
+          id: "p1",
+          title: "web",
+          workspaceRoot: remotes === null ? `${root}/missing` : root,
+          repository: "acme/web",
+        }),
+      ],
+      providers: [
+        fakePullRequestProvider(SourceControlProviderKind.make("github"), {
+          getChangeRequest: () =>
+            Effect.succeed({
+              ...hostedChangeRequest("Body"),
+              url: "https://github.com/acme/web/pull/1",
+            }),
+        }),
+      ],
+    });
+    const detail = yield* service.detail({
+      projectId: "p1" as ProjectId,
+      repository: "acme/web",
+      number: 1,
+    });
+    assert.strictEqual(detail.checkoutAvailable, expected);
+  }).pipe(Effect.provide(NodeServices.layer)),
 );
 
 it.effect.each(["notes", "web"] as const)(

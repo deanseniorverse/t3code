@@ -190,7 +190,7 @@ export function useRemoteConnections() {
     controller.setEnvironmentPinned(environmentId, pinned);
   const onUpdateEnvironment = (
     environmentId: EnvironmentId,
-    updates: { readonly displayUrl: string },
+    updates: { readonly label: string; readonly displayUrl: string },
   ) => controller.updateEnvironment(environmentId, updates);
 
   const onRemoveEnvironmentPress = (environmentId: EnvironmentId) => {

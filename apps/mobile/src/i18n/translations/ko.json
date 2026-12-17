@@ -7571,7 +7571,13 @@
   "82aeb2358dc16045": [["groups"], " 대기 중"],
   "1bd9dfcadea4c554": [["groups"], " 실행 중"],
   "5caab9cd43475707": ["사용자 작업 대기 중 · ", ["kind"]],
-  "ece450a743ee54dc": ["사용자 작업 대기 중 · ", { "i": 1, "v": "v" }],
+  "ece450a743ee54dc": [
+    "사용자 작업 대기 중 · ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3e1325a7c4923f84": "조치 필요",
   "94d9357656f20c22": ["사용자 작업 대기 중 · ", ["tasks"]],
   "d0a56145cb89b208": "서브에이전트 대기 중",
@@ -10517,6 +10523,8 @@
   "30da3cd3e5597bc9": "시도해 볼 방법",
   "561f8e3097bf9636": [["environment"], " 세부 정보 접기"],
   "e3bd74271920fc48": [["environment"], " 세부 정보 펼치기"],
+  "4511b9ef8154582f": "Label",
+  "85ef3a0deeaf2ece": "My MacBook",
   "e5d7d7bfda837f88": "환경 다시 연결",
   "c799e4f42463451c": "환경 제거",
   "9eb2dbf6073def42": "저장",
@@ -11947,6 +11955,30 @@
   ],
   "3c7d6219554ab7dc": "첨부 파일이 너무 많습니다.",
   "7a107d22578ec4fd": [["source"], "의 ", ["label"], " 참조"],
+  "8818e8d8d5997214": ["Could not update ", ["path"]],
+  "37ff6682d1416b7a": ["Q", ["number"], " assigned to ", ["name"]],
+  "58a92fbcf02d2a07": "All questions answered. Asked the agent to review and replan.",
+  "e8070e7c945eb194": ["Saved the answer to Q", ["number"]],
+  "ecc1e380d781b077": ["Commented on Q", ["number"]],
+  "5c7074c4794f65f2": ["For ", ["name"]],
+  "79e1e315bf9af111": ["Priority ", ["priority"]],
+  "5fab706a5a7d1081": ["Expand spec questions, ", ["count"], " open"],
+  "c81cd187317788ae": ["Open spec ", ["name"]],
+  "6c933ea80115ebd4": ["Open ticket ", ["key"]],
+  "b51a4ce743e58ef4": "Collapse spec questions",
+  "19eb4bc57cf2643f": "You",
+  "df47ddb2b5eef23b": "Type your own answer, or a comment",
+  "74540bb60774efc0": ["Optional tweak to ", ["option"], ", e.g. \"but per team\""],
+  "a151954d47d600b1": "Full Company OS name, e.g. Jane Smith",
+  "3427ae55ad9e4858": "Assign",
+  "728d8070fc1628e9": "Answer",
+  "c920a7aa588efaaf": "Comment",
+  "76ca069d712a38d5": "Assign to…",
+  "47707c446d5d4f6b": "Skip for now",
+  "b81daff902d87761": "Previous question",
+  "5df4ae7aee07f400": "Next question",
+  "25f457f910ba96b7": "Recommended",
+  "0035f9422f23b0d6": "This connection cannot answer spec questions.",
   "6de8e51516a62beb": ["워크플로 ", ["label"], " 중지 중"],
   "008cfd4cecc13fd4": ["워크플로 ", ["label"], " 중지"],
   "c601a451642efad7": ["에이전트 ", ["label"], " 중지 중"],
@@ -12017,6 +12049,8 @@
   "95954cda3130bded": "첨부 파일이나 추가 컨텍스트 없이 승인 피드백을 보내세요.",
   "3dc87739c7bec663": "메시지를 편집할 수 없습니다",
   "2d70e3b344c65591": "대화를 표시할 수 없습니다",
+  "55862a0a003d1111": "Agent question",
+  "443f3214d7ea395d": ["Spec questions · ", ["count"]],
   "3931dd33281646aa": "작업 시작 중…",
   "1e4799a24780496c": "프롬프트 링크 복사",
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " 토큰"],
@@ -12074,6 +12108,28 @@
   "8f9d7e25b9257659": "오디오 다시 시도",
   "7304ce075cc49112": "오디오 재생",
   "470e06009bb38fb8": "사용할 수 없음 · 재생을 탭하여 다시 시도",
+  "6c125eddfe2cbca4": "All",
+  "49a58d42bf12205f": "Open",
+  "c9e5ffd249c8cc60": "Input",
+  "78cf7036c6b1aad5": "Failed",
+  "bfb9771e93c3b166": "Done",
+  "be19dec82fceb4bb": "Read",
+  "3e6318aafcebcaf6": "Working",
+  "ba0380e1e162af40": "Waiting",
+  "3f208d9ed7b21a9f": "Snoozed",
+  "5c30cb257ebff4fa": "Settled",
+  "a4ab7c290e8de524": [
+    ["label"],
+    ", ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " thread"],
+        "other": [["count"], " threads"]
+      }
+    ]
+  ],
   "b3aaece85b792759": "Markdown 이미지",
   "280c97ea2a4db41e": "이미지를 불러오는 중…",
   "ed052a9db03205a9": [["appName"], ", 스레드"],
@@ -12835,7 +12891,13 @@
   "e94e473de6830d10": "그룹",
   "a65290b28738cfdc": "그룹을 업데이트할 수 없음",
   "fd27cb192580730f": [
-    ["count", "plural", { "other": ["스레드 ", ["count"], "개를 업데이트할 수 없음"] }]
+    [
+      "count",
+      "plural",
+      {
+        "other": ["스레드 ", ["count"], "개를 업데이트할 수 없음"]
+      }
+    ]
   ],
   "c2cb29128044e0d2": "새 그룹",
   "2cec26b48868bb17": "만들기",
@@ -12843,7 +12905,15 @@
   "3399ff8d8652ca56": "스레드는 현재 목록에 그대로 남습니다.",
   "9f93cd2411723c4a": "스레드를 길게 누르세요. ‘더 보기’ → ‘그룹에 추가’를, 이미 그룹에 있으면 ‘더 보기’ → ‘그룹’을 선택하세요. 포크와 에이전트가 시작한 스레드는 자동으로 추가됩니다. 서브에이전트는 별도로 유지됩니다.",
   "3842b7c563d94e76": "스레드를 길게 누르고 ‘더 보기’에서 ‘그룹에 추가’ 또는 ‘그룹으로 이동’을 선택하세요. ‘분류’가 있으면 그 안에 있습니다. 포크와 에이전트가 시작한 스레드는 자동으로 추가됩니다. 서브에이전트는 별도로 유지됩니다.",
-  "47cd1f3aafc890ef": [["count", "plural", { "other": ["스레드 ", ["shown"], "개"] }]],
+  "47cd1f3aafc890ef": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["스레드 ", ["shown"], "개"]
+      }
+    ]
+  ],
   "5ca008b1629ffacb": ["풀 리퀘스트: ", ["count"]],
   "3e9a8eef15d24479": "그룹의 스레드를 표시합니다.",
   "5de57696f3ecc2e5": "그룹의 스레드를 숨깁니다.",
@@ -13408,8 +13478,24 @@
   "025dcc42eb22e58a": "마지막 메시지에서 스레드 열기",
   "3b2d9ef9d4799c03": "스레드 열기",
   "a4b4399b75cd2179": "끝으로 이동하는 대신 마지막으로 보낸 메시지를 맨 위에, 답변을 그 아래에 표시합니다.",
-  "d181b3bad4079daa": [["count", "plural", { "other": ["T3 피드백 ", ["count"], "건을 작성함"] }]],
-  "e7c9da1231bedb7a": [["count", "plural", { "other": ["T3 피드백 ", ["count"], "건 작성 시도"] }]],
+  "d181b3bad4079daa": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 피드백 ", ["count"], "건을 작성함"]
+      }
+    ]
+  ],
+  "e7c9da1231bedb7a": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 피드백 ", ["count"], "건 작성 시도"]
+      }
+    ]
+  ],
   "99d5c1ebf7b55fa5": [
     [
       "status",
@@ -13424,8 +13510,24 @@
       }
     ]
   ],
-  "7691b8f075264bbf": [["count", "plural", { "other": ["T3 도구 ", ["count"], "회 검색함"] }]],
-  "8da6d26f2524bdc3": [["count", "plural", { "other": ["T3 도구 검색 ", ["count"], "회 시도"] }]],
+  "7691b8f075264bbf": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 도구 ", ["count"], "회 검색함"]
+      }
+    ]
+  ],
+  "8da6d26f2524bdc3": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 도구 검색 ", ["count"], "회 시도"]
+      }
+    ]
+  ],
   "0bbbf11cb77ddc50": [
     [
       "status",

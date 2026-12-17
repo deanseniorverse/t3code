@@ -140,6 +140,7 @@ import { observeIntersection } from "~/lib/observeIntersection";
 import { useReviewFilePatches } from "./diffs/useReviewFilePatches";
 import { DiffFileLoadingBoundary } from "./diffs/DiffFileLoadingBoundary";
 import { DiffFileStatus } from "./diffs/DiffFileStatus";
+import { ThreadRepoPills, threadRepoRoots } from "./ThreadRepoPills";
 import { projectCommitUrl } from "@t3tools/client-runtime/change-request-links";
 import {
   isRelativePathInsideFolder,
@@ -347,7 +348,12 @@ export default function DiffPanel({
         }
       : null,
   );
-  const activeCwd = activeThread?.worktreePath ?? activeProject?.workspaceRoot;
+  const ownCwd = activeThread?.worktreePath ?? activeProject?.workspaceRoot;
+  // Another repository the thread reaches shows its branch and working-tree changes.
+  const [repoRootChoice, setRepoRootChoice] = useState<string | null>(null);
+  const repoRoots = threadRepoRoots(ownCwd, serverThreadWorkspace?.folders);
+  const activeCwd = repoRoots.find((root) => root.path === repoRootChoice)?.path ?? ownCwd;
+  const viewingOtherRepo = activeCwd !== ownCwd;
   const availableEditors = useAtomValue(
     serverEnvironment.configValueAtom(activeThread?.environmentId ?? null),
     (config) => config?.availableEditors,
@@ -374,7 +380,9 @@ export default function DiffPanel({
   const gitStatusData = useRetainedScopedValue(gitStatusScopeKey, gitStatusQuery.data, !visible);
   const activeRepositoryRoot =
     gitStatusData?.workingTree.rootPath ??
-    (activeThread?.worktreePath ? undefined : activeProject?.repositoryIdentity?.rootPath);
+    (activeThread?.worktreePath || viewingOtherRepo
+      ? undefined
+      : activeProject?.repositoryIdentity?.rootPath);
   const storedDiffSelection = useDiffPanelStore((state) =>
     selectThreadDiffPanelSelection(state, panelThreadRef),
   );
@@ -1208,6 +1216,7 @@ export default function DiffPanel({
       filePath:
         repositoryFile === null ? filePath : (repositoryFile.threadPath ?? repositoryFile.path),
       activeCwd: repositoryFile?.threadPath === null ? repositoryFile.cwd : activeCwd,
+      threadCwd: ownCwd,
       repositoryRoot: repositoryFile ? undefined : diffPathRepositoryRoot,
       openInEditor: (targetPath, options) => {
         void (async () => {
@@ -1310,13 +1319,28 @@ export default function DiffPanel({
           );
       }
     } else if (value === "latest") {
+      setRepoRootChoice(null);
       if (latestTurn) selectTurn(latestTurn.runId);
       useDiffPanelStore.getState().setDefaultScope("latest-turn");
     } else {
       const turn = orderedTurnDiffSummaries.find((summary) => `turn:${summary.runId}` === value);
+      setRepoRootChoice(null);
       if (turn) selectTurn(turn.runId);
     }
   };
+
+  const repoPills = (
+    <ThreadRepoPills
+      roots={repoRoots}
+      selectedPath={activeCwd ?? null}
+      onSelect={(root) => {
+        setRepoRootChoice(root.path);
+        if (panelThreadRef) useDiffPanelStore.getState().selectGitRepository(panelThreadRef, null);
+        // Turns are checkpoints of the thread's own checkout only.
+        if (root.path !== ownCwd && !isGitSelection) selectGitScope("branch");
+      }}
+    />
+  );
 
   // Two pickers leave no room for these in a phone-width panel, where a split view cannot fit anyway.
   const narrowHeaderHidden =
@@ -1900,7 +1924,11 @@ export default function DiffPanel({
   );
 
   return (
-    <DiffPanelShell mode={mode} header={headerRow}>
+    <DiffPanelShell
+      mode={mode}
+      header={headerRow}
+      subheader={repoRoots.length > 1 ? repoPills : null}
+    >
       {!activeThread ? (
         <div className="flex flex-1 items-center justify-center px-5 text-center text-xs text-muted-foreground/70">
           <T>Select a thread to inspect turn diffs.</T>

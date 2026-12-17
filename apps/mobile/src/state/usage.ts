@@ -1,3 +1,4 @@
+import { connectionEntryLabel } from "@t3tools/client-runtime/connection";
 import {
   AuthProvidersManageScope,
   AuthDiagnosticsReadScope,
@@ -61,7 +62,7 @@ const usageByWindowAtom = Atom.family((windowKey: string) =>
       if (!access.canReadDiagnostics) {
         statuses.push({
           environmentId,
-          label: presentation.entry.target.label,
+          label: connectionEntryLabel(presentation.entry),
           isConnected: presentation.connection.phase === "connected",
           ...access,
           accessRequests: [],
@@ -81,7 +82,7 @@ const usageByWindowAtom = Atom.family((windowKey: string) =>
       const summary = AsyncResult.getOrElse(result, () => null);
       statuses.push({
         environmentId,
-        label: presentation.entry.target.label,
+        label: connectionEntryLabel(presentation.entry),
         isPending: result.waiting,
         isConnected: presentation.connection.phase === "connected",
         canReadDiagnostics: true,
@@ -105,7 +106,7 @@ const usageByWindowAtom = Atom.family((windowKey: string) =>
 const usageEnvironmentsAtom = Atom.make((get): readonly EnvironmentUsageStatus[] =>
   [...get(environmentPresentations.presentationsAtom)].map(([environmentId, presentation]) => ({
     environmentId,
-    label: presentation.entry.target.label,
+    label: connectionEntryLabel(presentation.entry),
     isPending: true,
     isConnected: presentation.connection.phase === "connected",
     canReadDiagnostics: false,

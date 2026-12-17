@@ -1,18 +1,20 @@
+import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
+import type { ConnectionCatalogEntry } from "@t3tools/client-runtime/connection";
 import {
-  AuthSettingsWriteScope,
-  ENVIRONMENT_NAME_MAX_LENGTH,
-  type EnvironmentId,
-  type ServerConfig,
-} from "@t3tools/contracts";
+  isAtomCommandInterrupted,
+  squashAtomCommandFailure,
+} from "@t3tools/client-runtime/state/runtime";
+import { ENVIRONMENT_NAME_MAX_LENGTH, type EnvironmentId } from "@t3tools/contracts";
 import { useRef, useState } from "react";
-import { T, useGT } from "gt-react";
+import { T, useGT, useMessages } from "gt-react";
 
-import { useUpdateEnvironmentSettings } from "~/hooks/useSettings";
-import { useEnvironmentScope } from "~/state/session";
+import { environmentCatalog } from "~/connection/catalog";
+import { useAtomCommand } from "~/state/use-atom-command";
 import { Button } from "../ui/button";
 import {
   Dialog,
   DialogClose,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogPanel,
@@ -21,59 +23,55 @@ import {
 } from "../ui/dialog";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
+import { stackedThreadToast, toastManager } from "../ui/toast";
 
-interface RenameEnvironmentTarget {
-  readonly environmentId: EnvironmentId;
-  /** The name the server reports, which every device shows. */
-  readonly label: string;
-  /** Null while this device is not connected to the environment. */
-  readonly serverConfig: Pick<ServerConfig, "environment"> | null;
-}
-
-// The popup unmounts when closed, so each open starts from the current name.
+// Fork: the name is this device's nickname for the environment (FORK.md #12), so it
+// works for relay and platform environments too, and blank goes back to the saved label.
+// The popup unmounts when closed, so each open starts from the current nickname.
 function RenameEnvironmentForm({
-  target,
+  environmentId,
+  entry,
   onSaveStart,
 }: {
-  readonly target: RenameEnvironmentTarget;
+  readonly environmentId: EnvironmentId;
+  readonly entry: ConnectionCatalogEntry;
   readonly onSaveStart: () => () => void;
 }) {
   const gt = useGT();
-  const { environmentId, serverConfig } = target;
-  const canWriteSettings = useEnvironmentScope(environmentId, AuthSettingsWriteScope);
-  const blocked =
-    serverConfig === null
-      ? gt`Connect to this environment to rename it.`
-      : serverConfig.environment.capabilities.environmentName !== true
-        ? gt`Update T3 Code on this environment to rename it.`
-        : !canWriteSettings
-          ? gt`Your session on this environment cannot change its settings.`
-          : null;
-  // Follows the live name until edited, so a rename from another device is not undone here.
-  const [draft, setDraft] = useState<string | null>(null);
-  const name = draft ?? target.label;
+  const m = useMessages();
+  const current = entry.nickname ?? "";
+  const fallback = entry.target.label;
+  const [nickname, setNicknameDraft] = useState(current);
   const [saving, setSaving] = useState(false);
-  const updateSettings = useUpdateEnvironmentSettings(environmentId);
-  const trimmed = name.trim();
-  const canSave =
-    !saving &&
-    blocked === null &&
-    trimmed !== target.label &&
-    trimmed.length <= ENVIRONMENT_NAME_MAX_LENGTH;
+  const setEnvironmentNickname = useAtomCommand(environmentCatalog.setNickname);
+  const trimmed = nickname.trim();
+  const canSave = !saving && trimmed !== current;
 
   const save = async () => {
     if (!canSave) return;
     const onDone = onSaveStart();
     setSaving(true);
-    // An empty name gives the environment its machine's name. A failure shows its own toast.
-    const saved = await new Promise<boolean>((resolve) =>
-      updateSettings(
-        { environmentName: trimmed },
-        { onSaved: () => resolve(true), onFailed: () => resolve(false) },
-      ),
-    );
+    const result = await setEnvironmentNickname({
+      environmentId,
+      nickname: trimmed === "" ? null : trimmed,
+    });
     setSaving(false);
-    if (saved) onDone();
+    if (result._tag === "Success") {
+      onDone();
+      return;
+    }
+    if (isAtomCommandInterrupted(result)) return;
+    const error = squashAtomCommandFailure(result);
+    toastManager.add(
+      stackedThreadToast({
+        type: "error",
+        title: gt`Could not rename environment`,
+        description:
+          error instanceof Error
+            ? (thrownErrorMessage(error, m) ?? error.message)
+            : gt`The name was not saved.`,
+      }),
+    );
   };
 
   return (
@@ -88,25 +86,25 @@ function RenameEnvironmentForm({
         <DialogTitle>
           <T>Rename environment</T>
         </DialogTitle>
+        <DialogDescription>
+          {gt`The new name shows on this device only. Leave it blank to use ${{ fallback }}.`}
+        </DialogDescription>
       </DialogHeader>
       <DialogPanel>
         <div className="grid gap-1.5">
-          <Label htmlFor="environment-label">
+          <Label htmlFor="environment-nickname">
             <T>Name</T>
           </Label>
           <Input
-            id="environment-label"
+            id="environment-nickname"
             dir="auto"
-            value={name}
-            onChange={(event) =>
-              setDraft(event.target.value === target.label ? null : event.target.value)
-            }
-            placeholder={gt`Machine name`}
+            placeholder={fallback}
+            value={nickname}
             maxLength={ENVIRONMENT_NAME_MAX_LENGTH}
-            disabled={saving || blocked !== null}
+            onChange={(event) => setNicknameDraft(event.target.value)}
+            disabled={saving}
             autoFocus
           />
-          {blocked !== null ? <p className="text-sm text-muted-foreground">{blocked}</p> : null}
         </div>
       </DialogPanel>
       <DialogFooter>
@@ -121,15 +119,16 @@ function RenameEnvironmentForm({
   );
 }
 
-/** Renames an environment on its server, so every device shows the new name. */
 export function RenameEnvironmentDialog({
   open,
   onOpenChange,
-  target,
+  environmentId,
+  entry,
 }: {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
-  readonly target: RenameEnvironmentTarget;
+  readonly environmentId: EnvironmentId;
+  readonly entry: ConnectionCatalogEntry;
 }) {
   const openingRef = useRef(0);
   const handleOpenChange = (nextOpen: boolean) => {
@@ -141,7 +140,8 @@ export function RenameEnvironmentDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogPopup className="max-w-md">
         <RenameEnvironmentForm
-          target={target}
+          environmentId={environmentId}
+          entry={entry}
           onSaveStart={() => {
             const opening = openingRef.current;
             return () => {

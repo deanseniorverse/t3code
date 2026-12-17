@@ -1,6 +1,7 @@
 import {
   AuthOrchestrationOperateScope,
   type EnvironmentId,
+  isGitManagerError,
   type ThreadId,
 } from "@t3tools/contracts";
 import {
@@ -179,6 +180,7 @@ export function PullRequestThreadDialog({
         setCheckoutError({
           target: checkoutTarget,
           message:
+            (isGitManagerError(error) ? error.detail : null) ??
             thrownErrorMessage(error, m) ??
             gt`Failed to prepare ${select(
               { term },

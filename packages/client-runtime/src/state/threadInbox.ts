@@ -13,6 +13,7 @@ type WorkingThreadInput = Pick<
   | "hasActionableProposedPlan"
   | "hasPendingApprovals"
   | "hasPendingUserInput"
+  | "hasPendingSignIn"
   | "pendingSubagentRequest"
   | "interactionMode"
   | "latestRun"
@@ -21,10 +22,26 @@ type WorkingThreadInput = Pick<
 >;
 
 export function isThreadWorking(thread: WorkingThreadInput): boolean {
-  if (thread.hasPendingApprovals || thread.hasPendingUserInput) return false;
+  if (thread.hasPendingApprovals || thread.hasPendingUserInput || thread.hasPendingSignIn) {
+    return false;
+  }
   if (thread.pendingSubagentRequest != null) return false;
   if (thread.remoteWorking) return true;
   if (!threadRuntimeIsActive(thread.runtime) && thread.runtime?.status !== "idle") return false;
+  return !threadHasPlanReady(thread);
+}
+
+/** A plan-mode thread whose finished plan waits for the user to implement or refine it. */
+export function threadHasPlanReady(
+  thread: Pick<
+    EnvironmentThreadShell,
+    | "hasActionableProposedPlan"
+    | "hasPendingUserInput"
+    | "interactionMode"
+    | "latestRun"
+    | "runtime"
+  >,
+): boolean {
   const run = thread.latestRun;
   const runSettled =
     run !== null &&
@@ -34,7 +51,12 @@ export function isThreadWorking(thread: WorkingThreadInput): boolean {
     run.status !== "running" &&
     run.status !== "waiting" &&
     thread.runtime?.activeRunId !== run.runId;
-  return !(thread.interactionMode === "plan" && thread.hasActionableProposedPlan && runSettled);
+  return (
+    !thread.hasPendingUserInput &&
+    thread.interactionMode === "plan" &&
+    thread.hasActionableProposedPlan &&
+    runSettled
+  );
 }
 
 /**
@@ -348,6 +370,7 @@ export function createInboxReturnTracker() {
           const actionable =
             thread.hasPendingApprovals ||
             thread.hasPendingUserInput ||
+            thread.hasPendingSignIn ||
             thread.pendingSubagentRequest != null ||
             (thread.pendingGuestMessageCount ?? 0) > 0 ||
             (thread.interactionMode === "plan" && thread.hasActionableProposedPlan) ||
@@ -366,7 +389,6 @@ export function createInboxReturnTracker() {
           const excluded =
             thread.archivedAt != null ||
             thread.deletedAt != null ||
-            thread.pinnedAt != null ||
             thread.settledOverride === "settled" ||
             effectiveSnoozed(thread, {
               // oxlint-disable-next-line effecttsgo/global-date -- Snooze checks compare wall-clock ISO times.

@@ -24,6 +24,7 @@ import { AnimatedLegendList } from "@legendapp/list/reanimated";
 import { THREAD_LIST_ROW_LAYOUT } from "./threadListAnimations";
 import { useAtomValue } from "@effect/atom-react";
 import { use, useMemo, useRef, useState } from "react";
+import type { ThreadStatusTab } from "@t3tools/client-runtime/state/thread-sort";
 import { Platform, StyleSheet, View } from "react-native";
 import { GestureDetector, useNativeGesture } from "react-native-gesture-handler";
 import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
@@ -61,6 +62,7 @@ import {
   useThreadListSnoozePresets,
 } from "./useThreadList";
 import { useSidebarRowThreadKey } from "./useSidebarRowThreadKey";
+import { ThreadListStatusTabs } from "./ThreadListStatusTabs";
 import { useThreadJumpShortcuts } from "../keyboard/threadKeyboardShortcuts";
 import { requestThreadMessageJump } from "./threadMessageJump";
 import { useThreadListSearchMatches } from "./useThreadListSearchMatches";
@@ -359,7 +361,6 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     pinningEnvironmentIds,
     autoSettleOptOutEnvironmentIds,
     pinReorderEnvironmentIds,
-    activeReorderEnvironmentIds,
     titleRegenerationEnvironmentIds,
   } = listEnvironments;
   const rowPermissionsByEnvironmentId = useAtomValue(threadRowPermissionsAtom);
@@ -367,6 +368,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     useThreadListSnoozePresets(snoozePresetsByEnvironmentId, now);
   const resolveProviderInstance = useThreadRowProviderInstanceResolver(providersByEnvironmentId);
   const pendingOrder = usePendingThreadOrder();
+  const [requestedStatusTab, setStatusTab] = useState<ThreadStatusTab>("all");
   const {
     layout: threadListLayout,
     items: threadListItems,
@@ -387,7 +389,6 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     settlementEnvironmentIds,
     snoozeEnvironmentIds,
     pinReorderEnvironmentIds,
-    activeReorderEnvironmentIds,
     queuedThreadKeys,
     settledLimit: settledVisibleCount,
     now,
@@ -400,7 +401,20 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     settledShelfExpanded,
     selectedThreadKey,
     toggledGroupKeys,
+    statusTab: requestedStatusTab,
   });
+  const statusTab = threadListLayout.statusTab;
+  // A tab whose last thread left returns the list to All.
+  if (statusTab !== requestedStatusTab) setStatusTab(statusTab);
+  const statusTabs = (
+    <ThreadListStatusTabs
+      tab={statusTab}
+      counts={threadListLayout.statusTabCounts}
+      onChange={setStatusTab}
+      gutter={Platform.OS === "android" ? 0 : 8}
+      inset={Platform.OS === "android" ? 16 : 10}
+    />
+  );
   const visibleThreads = threadListItems.flatMap((item) =>
     item.type === "list-thread" ? [item.item.thread] : [],
   );
@@ -419,7 +433,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
       onBeforeEnterSelection: () => openSwipeableRef.current?.close(),
     });
   const baseListItems: readonly Exclude<SidebarListItem, ThreadListShelfSpacerItem>[] =
-    settledShelfExpanded && threadListLayout.hiddenSettledCount > 0
+    (settledShelfExpanded || statusTab === "settled") && threadListLayout.hiddenSettledCount > 0
       ? [
           ...threadListItems,
           {
@@ -871,6 +885,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
                 scrollEventThrottle={16}
                 showsVerticalScrollIndicator={false}
                 style={styles.threadList}
+                ListHeaderComponent={statusTabs}
                 ListEmptyComponent={listEmpty}
               />
             </GestureDetector>
@@ -934,6 +949,7 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
                 scrollEventThrottle={16}
                 showsVerticalScrollIndicator={false}
                 style={styles.threadList}
+                ListHeaderComponent={statusTabs}
                 ListEmptyComponent={listEmpty}
               />
             </GestureDetector>

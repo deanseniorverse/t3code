@@ -1,3 +1,4 @@
+import { connectionEntryLabel } from "@t3tools/client-runtime/connection";
 import type { EnvironmentId } from "@t3tools/contracts";
 import { useGT } from "gt-react-native";
 import { View } from "react-native";
@@ -27,8 +28,9 @@ export function WorkspaceFilePreviewError(props: {
       <View className="flex-1 bg-sheet">
         <EnvironmentConnectionNotice
           environmentLabel={
-            environment.presentation?.entry.target.label ??
-            gt({ context: "fallback environment name" })`Environment`
+            environment.presentation
+              ? connectionEntryLabel(environment.presentation.entry)
+              : gt({ context: "fallback environment name" })`Environment`
           }
           connection={
             environment.presentation?.connection ?? {

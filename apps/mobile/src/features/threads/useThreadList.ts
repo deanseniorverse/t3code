@@ -19,6 +19,7 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 
 import { scopedProjectKey, scopedThreadKey } from "../../lib/scopedEntities";
 import { useOlderSettledShelf, useOlderSettledShelfGrowth } from "../../state/olderSettledShelf";
+import { useOpenSpecThreads } from "../../state/specQuestions";
 import type { PendingNewTask } from "../../state/use-pending-new-tasks";
 import {
   buildThreadListItems,
@@ -27,6 +28,7 @@ import {
   resolveThreadListSnoozePresetsByEnvironment,
   threadListInboxReturns,
   threadListLayoutTime,
+  threadSpecListKey,
   type ThreadListItem,
 } from "./threadList";
 import { computeThreadMoveAvailability } from "./threadOrder";
@@ -177,7 +179,6 @@ export function useThreadList(input: {
   readonly settlementEnvironmentIds: ReadonlySet<EnvironmentId>;
   readonly snoozeEnvironmentIds: ReadonlySet<EnvironmentId>;
   readonly pinReorderEnvironmentIds: ReadonlySet<EnvironmentId>;
-  readonly activeReorderEnvironmentIds: ReadonlySet<EnvironmentId>;
   readonly queuedThreadKeys: ReadonlySet<string>;
   readonly settledLimit: number;
   readonly now: string;
@@ -190,11 +191,11 @@ export function useThreadList(input: {
   readonly snoozedShelfExpanded: boolean;
   readonly settledShelfExpanded: boolean;
   readonly selectedThreadKey: string | null;
+  readonly statusTab: LayoutInput["statusTab"];
 }) {
   // Rows hold resolved text, so two builds of an unchanged row compare equal; a language switch rebuilds them.
   const messages = useMessages();
   const { threads, workingShelfEnabled, projectFolders = null } = input;
-  const activeReorderDisabled = workingShelfEnabled || projectFolders !== null;
   const layoutTime = useMemo(
     () => threadListLayoutTime({ threads, now: input.now, searchQuery: input.searchQuery }),
     [threads, input.now, input.searchQuery],
@@ -210,65 +211,41 @@ export function useThreadList(input: {
     [threads, workingShelfEnabled, projectFolders, inboxVersion],
   );
   // Section order does not depend on reorder permissions, so host readiness updates skip re-sorting.
-  const orderedReorderSections = useMemo(
-    () => ({
-      pinned: getThreadListOrderedSection({
+  const orderedPinned = useMemo(
+    () =>
+      getThreadListOrderedSection({
         threads,
         section: "pinned",
         pendingOrder: input.pendingOrder,
         now: layoutTime,
         queuedThreadKeys: input.queuedThreadKeys,
       }),
-      active: activeReorderDisabled
-        ? []
-        : getThreadListOrderedSection({
-            threads,
-            section: "active",
-            pendingOrder: input.pendingOrder,
-            now: layoutTime,
-            queuedThreadKeys: input.queuedThreadKeys,
-          }),
-    }),
-    [threads, input.pendingOrder, layoutTime, input.queuedThreadKeys, activeReorderDisabled],
+    [threads, input.pendingOrder, layoutTime, input.queuedThreadKeys],
   );
   const pinnedReorderMask =
     input.pendingOrder != null
       ? ""
-      : reorderableSectionMask(orderedReorderSections.pinned, input.pinReorderEnvironmentIds);
-  const activeReorderMask =
-    input.pendingOrder != null || activeReorderDisabled
-      ? ""
-      : reorderableSectionMask(orderedReorderSections.active, input.activeReorderEnvironmentIds);
-  // Compute move availability per section; per-row planning is quadratic.
-  const moveAvailability = useMemo(() => {
-    const sectionAvailability = (
-      section: "pinned" | "active",
-      ordered: ReadonlyArray<LayoutInput["threads"][number]>,
-      reorderMask: string,
-    ) =>
-      ordered.length === 0
-        ? []
-        : computeThreadMoveAvailability({
-            allThreads: threads,
-            section,
-            pendingOrder: input.pendingOrder,
-            reorderableEnvironmentIds: reorderableEnvironmentIdsForMask(ordered, reorderMask),
-            ordered,
-          });
-    return new Map([
-      ...sectionAvailability("pinned", orderedReorderSections.pinned, pinnedReorderMask),
-      ...(activeReorderDisabled
-        ? []
-        : sectionAvailability("active", orderedReorderSections.active, activeReorderMask)),
-    ]);
-  }, [
-    threads,
-    input.pendingOrder,
-    orderedReorderSections,
-    pinnedReorderMask,
-    activeReorderMask,
-    activeReorderDisabled,
-  ]);
+      : reorderableSectionMask(orderedPinned, input.pinReorderEnvironmentIds);
+  // Compute move availability once per rebuild; per-row planning is quadratic.
+  // Fork-only (FORK.md #7): status decides the active order, so only pinned rows move.
+  const moveAvailability = useMemo(
+    () =>
+      new Map(
+        orderedPinned.length === 0
+          ? []
+          : computeThreadMoveAvailability({
+              allThreads: threads,
+              section: "pinned",
+              pendingOrder: input.pendingOrder,
+              reorderableEnvironmentIds: reorderableEnvironmentIdsForMask(
+                orderedPinned,
+                pinnedReorderMask,
+              ),
+              ordered: orderedPinned,
+            }),
+      ),
+    [threads, input.pendingOrder, orderedPinned, pinnedReorderMask],
+  );
   // Older settled threads load in pages; the shelf lists them only as far as they are loaded.
   const scopes = useMemo(
     () =>
@@ -283,14 +260,20 @@ export function useThreadList(input: {
   );
   const olderSettledShelf = useOlderSettledShelf({
     scopes,
-    expanded: input.settledShelfExpanded,
+    expanded: input.settledShelfExpanded || input.statusTab === "settled",
     // A search lists only matches, so the shelf would page forever; loaded pages stay.
     visibleCount: input.searchQuery.trim().length === 0 ? input.settledLimit : 0,
   });
+  // A fresh set per render would rebuild the layout memo on every navigation render.
+  const openSpecThreadKeys = useKeySet(
+    [...useOpenSpecThreads(threads, threadSpecListKey)].sort().join("\n"),
+  );
   const { isListed, unloadedCount } = olderSettledShelf;
   const layout = useMemo(
     () =>
       buildThreadListItems({
+        openSpecThreadKeys,
+        statusTab: input.statusTab,
         pendingOrder: input.pendingOrder,
         threads: threads.filter((thread) => thread.archivedAt === null),
         environmentId: input.environmentId,
@@ -329,6 +312,8 @@ export function useThreadList(input: {
         ),
       }),
     [
+      openSpecThreadKeys,
+      input.statusTab,
       input.pendingOrder,
       threads,
       input.environmentId,
@@ -374,14 +359,21 @@ export function useThreadList(input: {
           scopedProjectKeys.has(
             scopedProjectKey(pendingTask.environmentId, pendingTask.projectId),
           )) &&
-        (searchQuery.length === 0 || pendingTask.title.toLocaleLowerCase().includes(searchQuery)),
+        (searchQuery.length === 0 || pendingTask.title.toLocaleLowerCase().includes(searchQuery)) &&
+        (layout.statusTab === "all" || layout.statusTab === "open" || searchQuery.length > 0),
     );
-  }, [input.projectRefs, input.searchQuery, input.pendingTasks, input.environmentId]);
+  }, [
+    input.projectRefs,
+    input.searchQuery,
+    input.pendingTasks,
+    input.environmentId,
+    layout.statusTab,
+  ]);
   const visibleReorderMask = visibleReorderSupportMask(
     layout.items,
     input.pinReorderEnvironmentIds,
-    input.activeReorderEnvironmentIds,
-    activeReorderDisabled,
+    EMPTY_ENVIRONMENT_IDS,
+    true,
   );
   const items = useMemo(() => {
     const visibleReorderEnvironmentIds = visibleReorderEnvironmentIdsForMask(
@@ -405,7 +397,7 @@ export function useThreadList(input: {
       snoozeEnvironmentIds: input.snoozeEnvironmentIds,
       pinReorderEnvironmentIds: visibleReorderEnvironmentIds.pinReorderEnvironmentIds,
       activeReorderEnvironmentIds: visibleReorderEnvironmentIds.activeReorderEnvironmentIds,
-      workingShelfEnabled: activeReorderDisabled,
+      workingShelfEnabled: true,
       queuedThreadKeys: input.queuedThreadKeys,
       moveAvailability,
       shelfPreferencesLoading: !input.shelfPreferencesLoaded,
@@ -421,7 +413,6 @@ export function useThreadList(input: {
     input.now,
     input.snoozeEnvironmentIds,
     visibleReorderMask,
-    activeReorderDisabled,
     input.queuedThreadKeys,
     moveAvailability,
     input.shelfPreferencesLoaded,

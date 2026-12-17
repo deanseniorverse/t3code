@@ -28,6 +28,7 @@ import {
   useState,
   type ComponentProps,
 } from "react";
+import type { ThreadStatusTab } from "@t3tools/client-runtime/state/thread-sort";
 import {
   Platform,
   ScrollView,
@@ -129,6 +130,7 @@ import {
   useWorkspaceTabsSelector,
 } from "../layout/workspace/WorkspaceTabsContext";
 import { ThreadListFilters } from "./ThreadListFilters";
+import { ThreadListStatusTabs } from "../threads/ThreadListStatusTabs";
 import { deriveHomeEmptyState } from "./home-empty-state";
 import type { OpenThread } from "./HostPressurePill";
 import { ThreadUndoNotice } from "./ThreadUndoNotice";
@@ -515,7 +517,6 @@ export function HomeScreen(props: HomeScreenProps) {
     pinningEnvironmentIds,
     autoSettleOptOutEnvironmentIds,
     pinReorderEnvironmentIds,
-    activeReorderEnvironmentIds,
     titleRegenerationEnvironmentIds,
   } = listEnvironments;
   const rowPermissionsByEnvironmentId = useAtomValue(threadRowPermissionsAtom);
@@ -523,6 +524,7 @@ export function HomeScreen(props: HomeScreenProps) {
     useThreadListSnoozePresets(snoozePresetsByEnvironmentId, now);
   const resolveProviderInstance = useThreadRowProviderInstanceResolver(providersByEnvironmentId);
   const pendingOrder = usePendingThreadOrder();
+  const [requestedStatusTab, setStatusTab] = useState<ThreadStatusTab>("all");
   const {
     layout: threadListLayout,
     items: threadListItems,
@@ -543,7 +545,6 @@ export function HomeScreen(props: HomeScreenProps) {
     settlementEnvironmentIds,
     snoozeEnvironmentIds,
     pinReorderEnvironmentIds,
-    activeReorderEnvironmentIds,
     queuedThreadKeys,
     settledLimit: settledVisibleCount,
     now,
@@ -556,7 +557,11 @@ export function HomeScreen(props: HomeScreenProps) {
     settledShelfExpanded,
     selectedThreadKey,
     toggledGroupKeys,
+    statusTab: requestedStatusTab,
   });
+  const statusTab = threadListLayout.statusTab;
+  // A tab whose last thread left returns the list to All.
+  if (statusTab !== requestedStatusTab) setStatusTab(statusTab);
   // Called as `props.onSelectThread(...)`, the compiler would cache this handler on the whole
   // props object, which is new on every render of Home's parent.
   const { onSelectThread, onNewThreadInProject } = props;
@@ -1006,6 +1011,13 @@ export function HomeScreen(props: HomeScreenProps) {
           }
         />
       ) : null}
+      <ThreadListStatusTabs
+        tab={statusTab}
+        counts={threadListLayout.statusTabCounts}
+        onChange={setStatusTab}
+        gutter={sidebarSurface ? 8 : 0}
+        inset={20}
+      />
     </>
   );
 
@@ -1102,7 +1114,8 @@ export function HomeScreen(props: HomeScreenProps) {
                 // Lifted above the rows so an iOS filter menu's dismissal morph is not covered.
                 ListHeaderComponentStyle={{ zIndex: 1 }}
                 ListFooterComponent={
-                  settledShelfExpanded && threadListLayout.hiddenSettledCount > 0 ? (
+                  (settledShelfExpanded || statusTab === "settled") &&
+                  threadListLayout.hiddenSettledCount > 0 ? (
                     <ThreadListShowMoreRow
                       pane={sidebarSurface ? "sidebar" : "screen"}
                       hiddenCount={threadListLayout.hiddenSettledCount}

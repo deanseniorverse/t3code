@@ -60,11 +60,12 @@ export function ConnectionEnvironmentRow(props: {
   readonly onDraftUrlChange?: (environmentId: EnvironmentId, url: string | undefined) => void;
   readonly onUpdate: (
     environmentId: EnvironmentId,
-    updates: { readonly displayUrl: string },
+    updates: { readonly label: string; readonly displayUrl: string },
   ) => Promise<AtomCommandResult<unknown, unknown>>;
 }) {
   const gt = useGT();
   const m = useMessages();
+  const [label, setLabel] = useState(props.environment.environmentLabel);
   const [localUrl, setLocalUrl] = useState(props.environment.displayUrl);
   const url = props.draftUrl ?? localUrl;
   const setUrl = (nextUrl: string) => {
@@ -94,6 +95,7 @@ export function ConnectionEnvironmentRow(props: {
   const handleSave = async () => {
     const trimmedUrl = url.trim();
     const result = await props.onUpdate(props.environment.environmentId, {
+      label: label.trim(),
       displayUrl: trimmedUrl,
     });
     if (AsyncResult.isSuccess(result)) {
@@ -259,15 +261,26 @@ export function ConnectionEnvironmentRow(props: {
               {gt`Managed by ${{ product: "T3 Connect" }}. Tunnel details update automatically.`}
             </Text>
           ) : (
-            <ConnectionFormField
-              label="URL"
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="url"
-              placeholder="192.168.1.100:8080"
-              value={url}
-              onChangeText={setUrl}
-            />
+            <>
+              <ConnectionFormField
+                label={gt({ context: "noun, environment name field" })`Label`}
+                autoCapitalize="words"
+                autoCorrect={false}
+                placeholder={gt`My MacBook`}
+                value={label}
+                onChangeText={setLabel}
+              />
+
+              <ConnectionFormField
+                label="URL"
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+                placeholder="192.168.1.100:8080"
+                value={url}
+                onChangeText={setUrl}
+              />
+            </>
           )}
 
           {Platform.OS === "android" ? (

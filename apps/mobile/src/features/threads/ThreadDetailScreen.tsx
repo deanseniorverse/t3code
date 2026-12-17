@@ -220,6 +220,9 @@ import { FreshSessionNotice } from "./FreshSessionNotice";
 import { ComposerFeedback } from "./ComposerFeedback";
 import { ComposerUsageLimits } from "./ComposerUsageLimits";
 import { PendingUserInputCard } from "./PendingUserInputCard";
+import { SpecQuestionsCard } from "./SpecQuestionsCard";
+import { SegmentedControl } from "../../components/ui/SegmentedControl";
+import { useThreadSpec } from "../../state/specQuestions";
 import { ProviderSubagentBar } from "./ProviderSubagentBar";
 import { ThreadCreationFailedCard } from "./ThreadCreationFailedCard";
 import {
@@ -1164,6 +1167,11 @@ function ThreadDetailBody(
     readonly collapsed: boolean;
   } | null>(null);
   const activeUserInputRequestId = props.activePendingUserInput?.requestId ?? null;
+  const spec = useThreadSpec(props.selectedThread);
+  const specOpenCount = spec?.openQuestions.length ?? 0;
+  const [specQuestionsTab, setSpecQuestionsTab] = useState<"agent" | "spec">("agent");
+  const showSpecQuestionsTabs = specOpenCount > 0 && activeUserInputRequestId !== null;
+  const specQuestionsTabSelected = showSpecQuestionsTabs && specQuestionsTab === "spec";
   const questionInFlow = Platform.OS === "android" && activeUserInputRequestId !== null;
   const composerSlotHidden =
     activeUserInputRequestId !== null ||
@@ -1284,6 +1292,14 @@ function ThreadDetailBody(
         (questionInFlow && showFloatingStatus ? FLOATING_WORKING_CONTROL_COVERAGE : 0),
     }),
   );
+  const specQuestionsMaxHeight = useDerivedValue(() =>
+    derivePendingUserInputMaxHeight({
+      windowHeight: screenAreaHeight,
+      keyboardHeight: keyboardStickyEnabled ? -keyboardTranslation.value : 0,
+      navigationHeaderHeight,
+      composerOverlapHeight: composerSlotHidden ? composerBottomInset : composerOverlapHeight,
+    }),
+  );
   // A question pads itself clear of the bottom inset, below the card's own height limit.
   const questionBottomInset = activeUserInputRequestId !== null ? composerBottomInset : 0;
   const composerPanelsHeightStyle = useAnimatedStyle(() => ({
@@ -1365,7 +1381,8 @@ function ThreadDetailBody(
     () => withTiming(floatingCoverageTarget, { duration: 180, reduceMotion: ReduceMotion.System }),
     [floatingCoverageTarget],
   );
-  const userInputCoverageApplies = Platform.OS === "ios" && activeUserInputRequestId !== null;
+  const userInputCoverageApplies =
+    Platform.OS === "ios" && activeUserInputRequestId !== null && !specQuestionsTabSelected;
   const questionStatusSpace = useAnimatedStyle(() => ({ height: floatingControlCoverage.value }));
   const combinedContentInsetEndAdjustment = useSharedValue(estimatedOverlayHeight);
   useAnimatedReaction(
@@ -2112,7 +2129,9 @@ function ThreadDetailBody(
                       environmentId={props.environmentId}
                       threadId={props.selectedThread.id}
                     />
-                    {props.activePendingApproval || props.activePendingUserInput ? (
+                    {props.activePendingApproval ||
+                    props.activePendingUserInput ||
+                    (spec !== null && specOpenCount > 0) ? (
                       <Animated.View
                         className="shrink-0 gap-3 px-4 pb-3"
                         style={
@@ -2144,7 +2163,38 @@ function ThreadDetailBody(
                             />
                           </Animated.ScrollView>
                         ) : null}
-                        {props.activePendingUserInput ? (
+                        {showSpecQuestionsTabs ? (
+                          <SegmentedControl
+                            size="compact"
+                            role="tab"
+                            options={[
+                              { value: "agent", label: gt`Agent question` },
+                              {
+                                value: "spec",
+                                label: gt`Spec questions · ${{ count: specOpenCount }}`,
+                              },
+                            ]}
+                            selected={specQuestionsTab}
+                            onSelect={setSpecQuestionsTab}
+                          />
+                        ) : null}
+                        {spec !== null && specOpenCount > 0 ? (
+                          <View
+                            style={
+                              showSpecQuestionsTabs && !specQuestionsTabSelected
+                                ? { display: "none" }
+                                : undefined
+                            }
+                          >
+                            <SpecQuestionsCard
+                              thread={props.selectedThread}
+                              spec={spec}
+                              canOperateThread={props.canOperateThread}
+                              maxHeight={specQuestionsMaxHeight}
+                            />
+                          </View>
+                        ) : null}
+                        {props.activePendingUserInput && !specQuestionsTabSelected ? (
                           <PendingUserInputCard
                             environmentId={props.environmentId}
                             threadId={props.selectedThread.id}

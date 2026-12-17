@@ -7836,7 +7836,15 @@
       "plural",
       {
         "other": [
-          ["term", "select", { "cr": "변경 요청", "mr": "병합 요청", "other": "풀 리퀘스트" }],
+          [
+            "term",
+            "select",
+            {
+              "cr": "변경 요청",
+              "mr": "병합 요청",
+              "other": "풀 리퀘스트"
+            }
+          ],
           " ",
           ["count"],
           "개"
@@ -9118,6 +9126,27 @@
   "71469d9788f25f92": "클릭하면 전체 기록 유지",
   "5ee0a4ddf93a60c6": "유지",
   "5f99025eb98f010d": "압축",
+  "8818e8d8d5997214": ["Could not update ", ["path"]],
+  "37ff6682d1416b7a": ["Q", ["number"], " assigned to ", ["name"]],
+  "58a92fbcf02d2a07": "All questions answered. Asked the agent to review and replan.",
+  "e8070e7c945eb194": ["Saved the answer to Q", ["number"]],
+  "ecc1e380d781b077": ["Commented on Q", ["number"]],
+  "55862a0a003d1111": "Agent question",
+  "443f3214d7ea395d": ["Spec questions · ", ["count"]],
+  "fd293931413a7e4b": "Hide the spec question",
+  "0d2ccb00c6eeb2ef": "Show the spec question",
+  "19eb4bc57cf2643f": "You",
+  "df47ddb2b5eef23b": "Type your own answer, or a comment",
+  "74540bb60774efc0": ["Optional tweak to ", ["option"], ", e.g. \"but per team\""],
+  "a151954d47d600b1": "Full Company OS name, e.g. Jane Smith",
+  "5c7074c4794f65f2": ["For ", ["name"]],
+  "79e1e315bf9af111": ["Priority ", ["priority"]],
+  "25f457f910ba96b7": "Recommended",
+  "5550b55b17dad46c": "Assign",
+  "74a70575448e22cd": "Answer",
+  "32ad6b9868508897": "Comment",
+  "004d920cebfc7cc2": "Assign to…",
+  "63df00e96bb046c8": "Skip for now",
   "10365074973908d6": "음성 입력 실패",
   "0c9a4cf1a81a384e": ["모델 다운로드 중 ", ["percent"], "%"],
   "b40f317a248dc666": "녹음 중",
@@ -10273,6 +10302,27 @@
   ],
   "92347683e33e9f02": "이 컴퓨터로 포워딩해 여기 있는 모든 앱에서 사용",
   "3c7763243445b28d": "서버 중지",
+  "d3a334f801a42747": "Spec",
+  "59cf0440e2e72094": "No open questions",
+  "85f3330bfdb5f354": [
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " open question"],
+        "other": [["count"], " open questions"]
+      }
+    ]
+  ],
+  "9c4c2f2c0e4432d3": ["Status: ", ["label"], ". Show ", ["label"], " threads"],
+  "f844ab41a3c9b6c0": [
+    "Show ",
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " threads in the list"
+  ],
   "98221e86b713e652": "확인 중…",
   "82bae19370780d87": "다시 확인",
   "16a8dea865f34121": "대상 프로젝트",
@@ -10715,6 +10765,7 @@
   "782f53e41d8cb118": "전체 액세스",
   "6420d1b544e25bc0": "확인 없이 명령과 편집을 허용합니다.",
   "f3e628efe079a3fc": [["organization"], "에서 스레드를 ", ["mode"], " 모드로 제한합니다."],
+  "dc15cd8d20f148e5": "Spec and ticket",
   "d7cb45af5c78b157": "로컬 체크아웃 또는 워크트리",
   "4a5b2fa42b4f00e5": "브랜치 및 풀 리퀘스트",
   "aa3c0b142e86e0b7": "변경 사항",
@@ -12888,9 +12939,15 @@
   "3e42814d5a07cf27": "연결",
   "2fa87a620c5db1e0": "풀 리퀘스트 연결",
   "d623762e04508b76": [
-    { "i": 1, "v": "v" },
+    {
+      "i": 1,
+      "v": "v"
+    },
     " 님이 ",
-    { "i": 2, "v": "v" },
+    {
+      "i": 2,
+      "v": "v"
+    },
     "(으)로 병합하려고 합니다"
   ],
   "0c29d9cc83d6b7a4": "관리자 액세스를 저장할 수 없습니다",
@@ -14439,7 +14496,14 @@
   "90084d8fffa782d8": "내가 연결함",
   "d7ed527e069220cf": "이 스레드에서 생성됨",
   "8f6d43742110dd63": "에이전트가 연결함",
-  "a3d03da7c8b9912e": [{ "i": 1, "v": "v" }, " ", "연결됨"],
+  "a3d03da7c8b9912e": [
+    {
+      "i": 1,
+      "v": "v"
+    },
+    " ",
+    "연결됨"
+  ],
   "3b86a20ad2f01d95": "스택에서 발견됨",
   "edd5611a96a67013": "무시됨",
   "3d6039f3e56f6448": "호스트 상태 대기 중",
@@ -14471,8 +14535,24 @@
   "4b45e056cfaefaf6": "스레드에서 제외",
   "5f029a6440de2840": "연결된 항목을 사용할 수 없음",
   "f4c3f09d10b451b3": "스레드의 환경을 사용할 수 없습니다.",
-  "d2645d42c8609ac7": [["count", "plural", { "other": [["count"], "개 연결됨"] }]],
-  "5b244ccb8a5d771e": [["count", "plural", { "other": [["count"], "개 열림"] }]],
+  "d2645d42c8609ac7": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], "개 연결됨"]
+      }
+    ]
+  ],
+  "5b244ccb8a5d771e": [
+    [
+      "count",
+      "plural",
+      {
+        "other": [["count"], "개 열림"]
+      }
+    ]
+  ],
   "106c1bf3308a8c33": "지켜보는 중: 검사가 끝나거나, 누군가 댓글을 달거나, 브랜치가 충돌하면 에이전트가 깨어납니다",
   "15a560968264b0ed": "열기",
   "a4e0e1e0bad3dcd8": "연결된 풀 리퀘스트 없음",
@@ -14527,6 +14607,13 @@
       }
     ],
     " 열었습니다"
+  ],
+  "8e6d3c5b0ad5bba0": [
+    "This project has no remote on ",
+    ["repository"],
+    ". Open it from a ",
+    ["repository"],
+    " project."
   ],
   "3979ff2f2d666a00": "브랜치가 아직 존재하고 다른 곳에서 체크아웃되어 있지 않은지 확인한 후 다시 시도하세요.",
   "458fa3d4db5c5285": [["providerName"], " 속도 제한에 도달함"],
@@ -15116,7 +15203,15 @@
   "e05df18a60c4310e": "공유 정책",
   "1a242d5421628927": "구독한 간격이 도래한 후 백그라운드 작업 실행 여부를 제어합니다.",
   "77fdf9a4e5c0285d": "백그라운드에서 원격 브랜치 상태를 새로 고칩니다.",
-  "f611fca39aa67e8f": [["count", "plural", { "other": "초" }]],
+  "f611fca39aa67e8f": [
+    [
+      "count",
+      "plural",
+      {
+        "other": "초"
+      }
+    ]
+  ],
   "ec045fc4902f8611": "제공자 상태 확인 간격",
   "bae66b38e31db722": "제공자 사용 가능 여부, 버전, 인증 상태를 새로 고칩니다. 모델 카탈로그 업데이트는 제공자 업데이트 확인을 따릅니다.",
   "4105164e21ea3baf": "호스트 전원 모니터",
@@ -17457,9 +17552,6 @@
   "db1e3734340dd332": "풀 리퀘스트 라우팅 권한을 저장할 수 없습니다",
   "e91d7f236678f00d": [["environment"], " 풀 리퀘스트 라우팅"],
   "ae4761ddc038b102": "여기서 신뢰하는 머신은 서로의 소스 제어 액세스를 통해 PR 데이터를 읽을 수 있습니다. 두 머신 모두에서 사용하도록 설정하세요. 읽기 및 작업은 해당 권한을 소유한 머신보다 넓은 권한을 사용할 수 있습니다. 이 기기에만 적용됩니다.",
-  "add9fe899cdbb545": "이름을 바꾸려면 이 환경에 연결하세요.",
-  "b628f596e7e9e45d": "이름을 바꾸려면 이 환경의 T3 Code를 업데이트하세요.",
-  "d9b307729a2ddeaf": "기기 이름",
   "7a5b4572ef7aeae7": "환경 이름 변경",
   "5316e9d9a5da0eb9": [["value"], "초"],
   "0c53d0b57b217d4b": [["value"], "분"],
@@ -20447,6 +20539,20 @@
   "ed6d7d499e49f776": ", 작업 중",
   "e2d530b6975f1016": "제공자 업데이트 알림 닫기",
   "3cef7762c22f5fb1": "제공자 상태가 바뀔 때까지 닫기",
+  "6c125eddfe2cbca4": "All",
+  "49a58d42bf12205f": "Open",
+  "c9e5ffd249c8cc60": "Input",
+  "78cf7036c6b1aad5": "Failed",
+  "bfb9771e93c3b166": "Done",
+  "be19dec82fceb4bb": "Read",
+  "3e6318aafcebcaf6": "Working",
+  "ba0380e1e162af40": "Waiting",
+  "3f208d9ed7b21a9f": "Snoozed",
+  "5c30cb257ebff4fa": "Settled",
+  "c4664e872a13bbbb": "Filter threads by environment",
+  "52df2c66071357de": "Filter threads by project",
+  "e0b74d6b4e32d3af": "Reset thread filters",
+  "acf1e4647be33b10": "Filter threads by status",
   "0d3c18666db35887": [["name"], " 그룹 작업"],
   "e63f39d2dec63ede": "그룹 고정 해제",
   "9f574222c0dc9b59": "그룹 고정",
@@ -20461,6 +20567,8 @@
   "ec7b0cdfbad3781b": "최근 검색",
   "864ca44018ff0359": "검색 기록 지우기",
   "fb3e47fd490abb12": "스레드 검색어 지우기",
+  "9d86aa16167ae06e": "Show all threads",
+  "e5bb608accc798be": "Show pinned only",
   "dc86c8aff6df73a3": ["현재 프로젝트에서 새 스레드: Shift+클릭(", ["shortcut"], ")"],
   "632c589328065f7f": "현재 프로젝트에서 새 스레드: Shift+클릭",
   "0470729a34dd357e": [
@@ -21901,6 +22009,8 @@
   "ed5a32eddd489a9d": "컴퓨터 연결을 기다리는 중",
   "90dc1a10c5f91071": ["고정된 대상을 나열할 수 없습니다: ", ["cause"]],
   "a76c815f75905b7c": ["연결 고정 상태를 설정할 수 없습니다: ", ["cause"]],
+  "0b29b4e3c22e9f02": ["Could not list environment nicknames: ", ["cause"]],
+  "fdf94c1a73b44f10": ["Could not set environment nickname: ", ["cause"]],
   "2738331b829934c0": "환경을 고정할 수 없습니다",
   "97f8c83ea826b655": "환경 고정을 해제할 수 없습니다",
   "fd9d8d170c75cbb5": "환경을 고정하지 못했습니다.",
@@ -22134,6 +22244,13 @@
   "6793112a0a873441": "키 관리",
   "172bd168010e1783": "일치하는 음성 모델이 없습니다.",
   "15cf1e5f6faf65ee": "일치하는 음성이 없습니다.",
+  "e5998552f8cae195": "Could not rename environment",
+  "4923c585c65c7ea2": "The name was not saved.",
+  "ee9884a3c1023536": [
+    "The new name shows on this device only. Leave it blank to use ",
+    ["fallback"],
+    "."
+  ],
   "466fedece1f482ae": "모델",
   "b04d07a7e53f477b": "받아쓰기를 전사하는 OpenRouter 모델입니다.",
   "e7099a2abf7a2773": "tts 텍스트 음성 변환 소리 내어 읽기 음성 재생 Grok OpenRouter ElevenLabs",
@@ -22355,8 +22472,24 @@
   "f98a3eced4876b0c": "취미와 생활",
   "99787fcc8906b220": "이모지",
   "9f218771174cc38d": "모노그램",
-  "d181b3bad4079daa": [["count", "plural", { "other": ["T3 피드백 ", ["count"], "건을 작성함"] }]],
-  "e7c9da1231bedb7a": [["count", "plural", { "other": ["T3 피드백 ", ["count"], "건 작성 시도"] }]],
+  "d181b3bad4079daa": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 피드백 ", ["count"], "건을 작성함"]
+      }
+    ]
+  ],
+  "e7c9da1231bedb7a": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 피드백 ", ["count"], "건 작성 시도"]
+      }
+    ]
+  ],
   "99d5c1ebf7b55fa5": [
     [
       "status",
@@ -22371,8 +22504,24 @@
       }
     ]
   ],
-  "7691b8f075264bbf": [["count", "plural", { "other": ["T3 도구 ", ["count"], "회 검색함"] }]],
-  "8da6d26f2524bdc3": [["count", "plural", { "other": ["T3 도구 검색 ", ["count"], "회 시도"] }]],
+  "7691b8f075264bbf": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 도구 ", ["count"], "회 검색함"]
+      }
+    ]
+  ],
+  "8da6d26f2524bdc3": [
+    [
+      "count",
+      "plural",
+      {
+        "other": ["T3 도구 검색 ", ["count"], "회 시도"]
+      }
+    ]
+  ],
   "0bbbf11cb77ddc50": [
     [
       "status",
@@ -22446,8 +22595,21 @@
   "a0a40e4f3b7652dd": [["label"], " 항목"],
   "6bfbb7478e35f0f6": "사전",
   "08af79b31299d04c": [
-    { "t": "span", "i": 2, "c": [{ "i": 3, "v": "v" }, "을(를) 통한 "] },
-    { "i": 1, "v": "v" }
+    {
+      "t": "span",
+      "i": 2,
+      "c": [
+        {
+          "i": 3,
+          "v": "v"
+        },
+        "을(를) 통한 "
+      ]
+    },
+    {
+      "i": 1,
+      "v": "v"
+    }
   ],
   "1d39176684bf17b3": "스킬 지침을 삽입하지 못했습니다. 완전하고 읽을 수 있는 로컬 스킬 파일을 선택하세요.",
   "c626556267b04869": "받아쓰기 내용이 전송되지 않았습니다. 원래 초안에서 키를 안전하게 저장하거나 삭제한 후 다시 보내세요.",

@@ -122,6 +122,7 @@ export const THREAD_SHELL_WIRE_POLICY = {
   toolOverrides: "keep",
   lastVisitedAt: "null",
   opens: "null",
+  folders: "keep",
   titleRegeneration: "null",
   lastTitleRegeneration: "null",
   deletedAt: "null",

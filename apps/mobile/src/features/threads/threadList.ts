@@ -22,7 +22,12 @@ import {
   threadSearchMatchKey,
 } from "@t3tools/client-runtime/state/thread-search";
 import { foldSearchQuery } from "@t3tools/shared/paletteSearch";
-import { createInboxReturnTracker } from "@t3tools/client-runtime/state/thread-inbox";
+import {
+  createInboxReturnTracker,
+  isThreadWorking,
+  threadHasPlanReady,
+} from "@t3tools/client-runtime/state/thread-inbox";
+import { statusWithOpenSpecQuestions } from "@t3tools/client-runtime/state/spec-questions";
 import {
   buildProjectFolderSections,
   createMemoizedSettledThreadSorter,
@@ -56,10 +61,15 @@ import {
   type ThreadListStatus,
 } from "@t3tools/client-runtime/state/thread-status";
 import {
+  applyThreadStatusTab,
   sortActiveThreadsByOrderKey,
   resolveSettledThreadTimestamp,
   resolveThreadActivityTimestamp,
   sortPinnedThreadsByOrderKey,
+  sortThreadsByStatusTime,
+  type ThreadListTab,
+  type ThreadStatusTab,
+  type ThreadStatusTabCounts,
 } from "@t3tools/client-runtime/state/thread-sort";
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
@@ -241,6 +251,42 @@ export function resolveThreadListWokeAt(
 
 export { resolveThreadListStatus, resolveThreadListRowStatus };
 
+/** Fork-only (FORK.md #7): the tab a thread files under; on the Working shelf (`shelf`) only Working or Waiting. */
+function threadListTab(
+  thread: EnvironmentThreadShell,
+  hasOpenSpecQuestions: boolean,
+  shelf = false,
+): ThreadListTab {
+  const status = statusWithOpenSpecQuestions(
+    resolveThreadListRowStatus(thread),
+    thread,
+    hasOpenSpecQuestions,
+  );
+  if (status === "input" || status === "approval" || status === "request") return "input";
+  if (thread.hasPendingSignIn === true || threadHasPlanReady(thread)) return "input";
+  if (status === "waiting") return "waiting";
+  if (shelf || status === "working") return "working";
+  if (status === "failed" || status === "limited") return "failed";
+  if (status === "ready" && hasUnseenCompletion(thread)) return "done";
+  return "read";
+}
+
+const EMPTY_SPEC_THREAD_KEYS: ReadonlySet<string> = new Set();
+
+export function threadSpecListKey(thread: Pick<EnvironmentThreadShell, "environmentId" | "id">) {
+  return `${thread.environmentId}:${thread.id}`;
+}
+
+/** The main list newest first across every status; see `sortThreadsByStatusTime`. */
+export function sortThreadsByListStatus(
+  threads: readonly EnvironmentThreadShell[],
+  hasOpenSpecQuestions: (thread: EnvironmentThreadShell) => boolean = () => false,
+): EnvironmentThreadShell[] {
+  return sortThreadsByStatusTime(threads, (thread) =>
+    threadListTab(thread, hasOpenSpecQuestions(thread)),
+  );
+}
+
 export function threadListShowMoreAccessibilityLabel(
   hiddenCount: number,
   resolve: MessageResolver = mSource,
@@ -360,6 +406,10 @@ export interface ThreadListLayout {
   readonly contentOnlyThreadKeys: ReadonlySet<string>;
   /** In list order. */
   readonly groupHeadings?: ReadonlyArray<ThreadListGroupHeadingPlacement>;
+  /** The status tab the list shows: the requested one, or "all" once that one has no threads. */
+  readonly statusTab: ThreadStatusTab;
+  /** Threads per status tab; null while a search lists matches from every tab. */
+  readonly statusTabCounts: ThreadStatusTabCounts | null;
 }
 
 export interface ThreadListThreadRow {
@@ -711,6 +761,9 @@ export function buildThreadListItems(input: {
   readonly unloadedSettledCount?: number;
   /** Groups toggled away from how their section starts (see threadGroupCollapseKey). */
   readonly toggledGroupKeys?: ReadonlySet<string>;
+  readonly openSpecThreadKeys?: ReadonlySet<string>;
+  /** Lists one status tab's threads flat, without shelf headers. A search ignores it. */
+  readonly statusTab?: ThreadStatusTab;
 }): ThreadListLayout {
   const now = input.now;
   const pending =
@@ -729,6 +782,8 @@ export function buildThreadListItems(input: {
     : null;
   const projectFolders = input.projectFolders ?? null;
   const workingShelfEnabled = input.workingShelfEnabled === true && projectFolders === null;
+  const hasOpenSpecQuestions = (thread: EnvironmentThreadShell) =>
+    (input.openSpecThreadKeys ?? EMPTY_SPEC_THREAD_KEYS).has(threadSpecListKey(thread));
   const partition = partitionThreadList({
     threads: input.threads,
     now,
@@ -737,7 +792,8 @@ export function buildThreadListItems(input: {
     delegatedUnderParent: input.delegatedUnderParent,
     queuedThreadKeys: input.queuedThreadKeys?.size ? input.queuedThreadKeys : undefined,
     workingShelfEnabled,
-    sortActiveBySend: projectFolders !== null,
+    // Fork-only (FORK.md #7): the main list runs newest first across every status.
+    sortActive: (active) => sortThreadsByListStatus(active, hasOpenSpecQuestions),
     isWorking: input.isWorking,
     inboxReturnAt: input.inboxReturnAt,
     sortSettled: sortSettledThreadsReusingLast,
@@ -795,33 +851,58 @@ export function buildThreadListItems(input: {
       settledShelfHeaderIndex: null,
       nextSnoozeWakeAt: partition.nextSnoozeWakeAt,
       contentOnlyThreadKeys,
+      statusTab: input.statusTab ?? "all",
+      statusTabCounts: null,
     };
   }
 
+  const unloadedSettledCount = input.unloadedSettledCount ?? 0;
+  const status = applyThreadStatusTab(
+    {
+      pinned: partition.pinnedThreads,
+      active: partition.activeThreads,
+      working: partition.workingThreads,
+      snoozed: partition.snoozedThreads,
+      settled: partition.settledThreads,
+    },
+    // An emptied Settled tab is not caught there, where older settled threads are not counted.
+    input.statusTab === "settled" && partition.settledThreads.length + unloadedSettledCount === 0
+      ? "all"
+      : (input.statusTab ?? "all"),
+    (thread, shelf) =>
+      threadListTab(
+        thread,
+        hasOpenSpecQuestions(thread),
+        shelf || (input.isWorking ?? isThreadWorking)(thread),
+      ),
+  );
+  const statusTab = status.tab;
+  const statusTabCounts = {
+    ...status.counts,
+    all: status.counts.all + unloadedSettledCount,
+    settled: status.counts.settled + unloadedSettledCount,
+  };
+  // One tab lists its threads flat: the tab names the shelf, so its header is out.
+  const shelfHeaders = statusTab === "all" || statusTab === "open";
   // A pending reorder can split a group, so its members are put back together.
   const orderedPinned = adjacentGroupMembers(
-    applyPendingThreadOrder(partition.pinnedThreads, "pinned", pending),
+    applyPendingThreadOrder(status.pinned, "pinned", pending),
   );
-  const orderedActive =
-    projectFolders !== null || workingShelfEnabled
-      ? partition.activeThreads
-      : adjacentGroupMembers(
-          applyPendingThreadOrder(partition.activeThreads, "active", pending),
-          true,
-        );
+  const orderedActive = status.active;
   const selectedThreadKey = input.selectedThreadKey ?? null;
   const shelves = deriveThreadListShelves({
-    workingThreads: partition.workingThreads,
-    snoozedThreads: partition.snoozedThreads,
-    settledThreads: partition.settledThreads,
-    workingShelfExpanded: input.workingShelfExpanded === true,
-    snoozedShelfExpanded: input.snoozedShelfExpanded === true,
-    settledShelfExpanded: input.settledShelfExpanded !== false,
+    workingThreads: status.working,
+    snoozedThreads: status.snoozed,
+    settledThreads: status.settled,
+    workingShelfExpanded:
+      input.workingShelfExpanded === true || statusTab === "working" || statusTab === "waiting",
+    snoozedShelfExpanded: input.snoozedShelfExpanded === true || statusTab === "snoozed",
+    settledShelfExpanded: input.settledShelfExpanded !== false || statusTab === "settled",
     workingRouteThreadKey: selectedThreadKey,
     parkedRouteThreadKey: selectedThreadKey,
     settledLimit: input.settledLimit ?? Number.POSITIVE_INFINITY,
     isListedSettled: input.isListedSettled,
-    unloadedSettledCount: input.unloadedSettledCount,
+    unloadedSettledCount: statusTab === "all" || statusTab === "settled" ? unloadedSettledCount : 0,
   });
 
   const items: ThreadListItem[] = [];
@@ -878,26 +959,28 @@ export function buildThreadListItems(input: {
   } else {
     push("active", orderedActive, { variant: "card", snoozed: false, pinned: false });
   }
-  const workingShelfHeaderIndex = shelves.workingCount > 0 ? items.length : null;
+  const workingShelfHeaderIndex = shelfHeaders && shelves.workingCount > 0 ? items.length : null;
   push(
     "working",
     shelves.visibleWorkingThreads,
     { variant: "card", snoozed: false, pinned: false },
-    input.workingShelfExpanded ? partition.workingThreads : null,
+    input.workingShelfExpanded || statusTab === "working" || statusTab === "waiting"
+      ? status.working
+      : null,
   );
-  const snoozedShelfHeaderIndex = shelves.snoozedCount > 0 ? items.length : null;
+  const snoozedShelfHeaderIndex = shelfHeaders && shelves.snoozedCount > 0 ? items.length : null;
   push(
     "snoozed",
     shelves.visibleSnoozedThreads,
     { variant: "slim", snoozed: true, pinned: false },
-    input.snoozedShelfExpanded ? partition.snoozedThreads : null,
+    input.snoozedShelfExpanded || statusTab === "snoozed" ? status.snoozed : null,
   );
-  const settledShelfHeaderIndex = shelves.settledCount > 0 ? items.length : null;
+  const settledShelfHeaderIndex = shelfHeaders && shelves.settledCount > 0 ? items.length : null;
   push(
     "settled",
     shelves.renderedSettledThreads,
     { variant: "slim", snoozed: false, pinned: false },
-    input.settledShelfExpanded !== false ? partition.settledThreads : null,
+    input.settledShelfExpanded !== false || statusTab === "settled" ? status.settled : null,
   );
   const last = items.at(-1);
   if (last) {
@@ -917,5 +1000,7 @@ export function buildThreadListItems(input: {
     nextSnoozeWakeAt: partition.nextSnoozeWakeAt,
     contentOnlyThreadKeys: new Set<string>(),
     groupHeadings,
+    statusTab,
+    statusTabCounts,
   };
 }

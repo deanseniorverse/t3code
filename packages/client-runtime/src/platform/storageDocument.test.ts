@@ -258,7 +258,7 @@ describe("ConnectionCatalogDocument", () => {
     expect(putRemoteDpopTokenInCatalog(otherRelay, REMOTE_TOKEN)).toBe(otherRelay);
   });
 
-  it("decodes a document written before the disabled list existed", () => {
+  it("decodes a document written before the disabled and nickname lists existed", () => {
     const decoded = decodeCatalogDocument({
       schemaVersion: 1,
       targets: [],
@@ -269,6 +269,7 @@ describe("ConnectionCatalogDocument", () => {
 
     expect(decoded.disabledEnvironmentIds).toEqual([]);
     expect(decoded.pinnedEnvironmentIds).toEqual([]);
+    expect(decoded.environmentNicknames).toEqual([]);
   });
 
   it("pins saved and platform environments without touching records, and clears pin on removal", () => {

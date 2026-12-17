@@ -19,6 +19,7 @@ import {
   replaceCatalogValue,
   setConnectionEnabledInCatalog,
   setConnectionPinnedInCatalog,
+  setEnvironmentNicknameInCatalog,
   setLastConnectedRouteInCatalog,
   setRoutesInCatalog,
 } from "@t3tools/client-runtime/platform";
@@ -105,7 +106,9 @@ type TargetOperation =
   | "set-connection-routes"
   | "remove-connection"
   | "set-connection-enabled"
-  | "set-connection-pinned";
+  | "set-connection-pinned"
+  | "list-environment-nicknames"
+  | "set-environment-nickname";
 
 const targetError = (operation: TargetOperation) => (error: ConnectionTransientError) =>
   new Persistence.ConnectionPersistenceError({ operation, message: error.message });
@@ -139,6 +142,10 @@ export const layer = Layer.effectContext(
       listLastConnectedRoutes: catalog.read.pipe(
         Effect.map(lastConnectedRoutesFromCatalog),
         Effect.mapError(targetError("list-targets")),
+      ),
+      listNicknames: catalog.read.pipe(
+        Effect.map((document) => document.environmentNicknames),
+        Effect.mapError(targetError("list-environment-nicknames")),
       ),
     });
     const registrationStore = Persistence.ConnectionRegistrationStore.of({
@@ -181,6 +188,14 @@ export const layer = Layer.effectContext(
         catalog
           .update((document) => setLastConnectedRouteInCatalog(document, environmentId, routeId))
           .pipe(Effect.mapError(targetError("set-connection-routes"))),
+      ),
+      setNickname: Effect.fn("Persistence.ConnectionRegistrationStore.setNickname")(
+        (environmentId, nickname) =>
+          catalog
+            .update((document) =>
+              setEnvironmentNicknameInCatalog(document, environmentId, nickname),
+            )
+            .pipe(Effect.mapError(targetError("set-environment-nickname"))),
       ),
     });
     const profileStore = ProfileStore.make({

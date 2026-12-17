@@ -155,3 +155,7 @@ Read the matching doc before changing code in that area; code review enforces th
 - No continuously repainting animations; they peg the GPU on high-refresh displays.
 - Security matters, but do not over-index on dev-mode or maintainer-only features. Read [SECURITY.md](SECURITY.md) before auditing or triaging reports.
 - If a rule here fights the task in front of you, say so loudly and get a human sign-off before breaking it.
+
+## This fork
+
+This checkout is a fork of T3 Code; [FORK.md](FORK.md) lists what it adds and why. When you add or change a fork feature, update its FORK.md entry in the same commit: goal, what it does, where it lives, and how to check it after an upstream update.

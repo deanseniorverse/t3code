@@ -436,7 +436,19 @@ export function quietThreadShellList(
 export interface ThreadWorkspace {
   readonly projectId: OrchestrationV2ThreadShell["projectId"];
   readonly worktreePath: OrchestrationV2ThreadShell["worktreePath"];
+  /** Fork (FORK.md #5): the extra folders the thread reaches. */
+  readonly folders: OrchestrationV2ThreadShell["folders"];
 }
+
+const sameFolders = (
+  left: OrchestrationV2ThreadShell["folders"],
+  right: OrchestrationV2ThreadShell["folders"],
+) =>
+  left === right ||
+  (left !== undefined &&
+    right !== undefined &&
+    left.length === right.length &&
+    left.every((folder, index) => folder === right[index]));
 
 const QUIET_IDLE_IGNORED_KEYS: ReadonlySet<string> = new Set(["opens"]);
 const QUIET_RUNNING_IGNORED_KEYS: ReadonlySet<string> = new Set([
@@ -950,10 +962,18 @@ export function createEnvironmentThreadShellAtoms(input: {
     return Atom.make((get) => {
       const shell = get(threadShellAtomFamily(key));
       if (shell === null) return (previous = null);
-      if (previous?.projectId === shell.projectId && previous.worktreePath === shell.worktreePath) {
+      if (
+        previous?.projectId === shell.projectId &&
+        previous.worktreePath === shell.worktreePath &&
+        sameFolders(previous.folders, shell.folders)
+      ) {
         return previous;
       }
-      previous = { projectId: shell.projectId, worktreePath: shell.worktreePath };
+      previous = {
+        projectId: shell.projectId,
+        worktreePath: shell.worktreePath,
+        folders: shell.folders,
+      };
       return previous;
     }).pipe(Atom.withLabel(`environment-thread-workspace:${key}`));
   });

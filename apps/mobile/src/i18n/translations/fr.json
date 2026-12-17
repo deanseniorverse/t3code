@@ -8133,7 +8133,13 @@
   "82aeb2358dc16045": ["En attente de ", ["groups"]],
   "1bd9dfcadea4c554": ["Exécution de ", ["groups"]],
   "5caab9cd43475707": ["En attente de toi · ", ["kind"]],
-  "ece450a743ee54dc": ["En attente de toi · ", { "i": 1, "v": "v" }],
+  "ece450a743ee54dc": [
+    "En attente de toi · ",
+    {
+      "i": 1,
+      "v": "v"
+    }
+  ],
   "3e1325a7c4923f84": "Attend ton action",
   "94d9357656f20c22": ["En attente de toi · ", ["tasks"]],
   "d0a56145cb89b208": "En attente d’un sous-agent",
@@ -11249,6 +11255,8 @@
   "30da3cd3e5597bc9": "À essayer",
   "561f8e3097bf9636": ["Réduire les détails de ", ["environment"]],
   "e3bd74271920fc48": ["Développer les détails de ", ["environment"]],
+  "4511b9ef8154582f": "Label",
+  "85ef3a0deeaf2ece": "My MacBook",
   "e5d7d7bfda837f88": "Reconnecter l’environnement",
   "c799e4f42463451c": "Supprimer l’environnement",
   "9eb2dbf6073def42": "Enregistrer",
@@ -12758,6 +12766,30 @@
   ],
   "3c7d6219554ab7dc": "Trop de pièces jointes.",
   "7a107d22578ec4fd": ["Référence de ", ["label"], " dans ", ["source"]],
+  "8818e8d8d5997214": ["Could not update ", ["path"]],
+  "37ff6682d1416b7a": ["Q", ["number"], " assigned to ", ["name"]],
+  "58a92fbcf02d2a07": "All questions answered. Asked the agent to review and replan.",
+  "e8070e7c945eb194": ["Saved the answer to Q", ["number"]],
+  "ecc1e380d781b077": ["Commented on Q", ["number"]],
+  "5c7074c4794f65f2": ["For ", ["name"]],
+  "79e1e315bf9af111": ["Priority ", ["priority"]],
+  "5fab706a5a7d1081": ["Expand spec questions, ", ["count"], " open"],
+  "c81cd187317788ae": ["Open spec ", ["name"]],
+  "6c933ea80115ebd4": ["Open ticket ", ["key"]],
+  "b51a4ce743e58ef4": "Collapse spec questions",
+  "19eb4bc57cf2643f": "You",
+  "df47ddb2b5eef23b": "Type your own answer, or a comment",
+  "74540bb60774efc0": ["Optional tweak to ", ["option"], ", e.g. \"but per team\""],
+  "a151954d47d600b1": "Full Company OS name, e.g. Jane Smith",
+  "3427ae55ad9e4858": "Assign",
+  "728d8070fc1628e9": "Answer",
+  "c920a7aa588efaaf": "Comment",
+  "76ca069d712a38d5": "Assign to…",
+  "47707c446d5d4f6b": "Skip for now",
+  "b81daff902d87761": "Previous question",
+  "5df4ae7aee07f400": "Next question",
+  "25f457f910ba96b7": "Recommended",
+  "0035f9422f23b0d6": "This connection cannot answer spec questions.",
   "6de8e51516a62beb": ["Arrêt du workflow ", ["label"]],
   "008cfd4cecc13fd4": ["Arrêter le workflow ", ["label"]],
   "c601a451642efad7": ["Arrêt de l’agent ", ["label"]],
@@ -12825,6 +12857,8 @@
   "95954cda3130bded": "Envoyez votre réponse à l’approbation sans pièces jointes ni contexte ajouté.",
   "3dc87739c7bec663": "Impossible de modifier le message",
   "2d70e3b344c65591": "La conversation n’a pas pu être affichée",
+  "55862a0a003d1111": "Agent question",
+  "443f3214d7ea395d": ["Spec questions · ", ["count"]],
   "3931dd33281646aa": "Démarrage de la tâche…",
   "1e4799a24780496c": "Copier le lien du prompt",
   "c8b554791f39f200": [["title"], " ", ["before"], " → ", ["after"], " jetons"],
@@ -12882,6 +12916,28 @@
   "8f9d7e25b9257659": "Relancer l’audio",
   "7304ce075cc49112": "Lire l’audio",
   "470e06009bb38fb8": "Indisponible · touchez Lecture pour réessayer",
+  "6c125eddfe2cbca4": "All",
+  "49a58d42bf12205f": "Open",
+  "c9e5ffd249c8cc60": "Input",
+  "78cf7036c6b1aad5": "Failed",
+  "bfb9771e93c3b166": "Done",
+  "be19dec82fceb4bb": "Read",
+  "3e6318aafcebcaf6": "Working",
+  "ba0380e1e162af40": "Waiting",
+  "3f208d9ed7b21a9f": "Snoozed",
+  "5c30cb257ebff4fa": "Settled",
+  "a4ab7c290e8de524": [
+    ["label"],
+    ", ",
+    [
+      "count",
+      "plural",
+      {
+        "one": [["count"], " thread"],
+        "other": [["count"], " threads"]
+      }
+    ]
+  ],
   "b3aaece85b792759": "Image Markdown",
   "280c97ea2a4db41e": "Chargement de l’image…",
   "ed052a9db03205a9": [["appName"], ", Conversations"],
@@ -13696,7 +13752,14 @@
   "9f93cd2411723c4a": "Appuyez longuement sur un fil. Choisissez « Plus » → « Ajouter au groupe » ou, s’il est déjà groupé, « Plus » → « Groupe ». Les forks et les fils lancés par l’agent rejoignent automatiquement le groupe. Les sous-agents restent à part.",
   "3842b7c563d94e76": "Appuyez longuement sur un fil. Dans « Plus » puis « Organiser » si présent, choisissez « Ajouter au groupe » ou « Déplacer vers le groupe ». Les forks et les fils lancés par l’agent rejoignent automatiquement le groupe. Les sous-agents restent à part.",
   "47cd1f3aafc890ef": [
-    ["count", "plural", { "one": [["shown"], " fil"], "other": [["shown"], " fils"] }]
+    [
+      "count",
+      "plural",
+      {
+        "one": [["shown"], " fil"],
+        "other": [["shown"], " fils"]
+      }
+    ]
   ],
   "5ca008b1629ffacb": ["Pull requests : ", ["count"]],
   "3e9a8eef15d24479": "Affiche les fils du groupe.",
