@@ -45,10 +45,12 @@ function setShell(ref: ScopedThreadRef, updatedAt: string) {
   });
 }
 
-function visitedThreadIds() {
-  return mocks.visitRun.mock.calls.map(
-    ([, input]) => (input as { input: { threadId: string } }).input.threadId,
-  );
+function sentVisits() {
+  return mocks.visitRun.mock.calls.map(([, input]) => {
+    const { threadId, visitedAt } = (input as { input: { threadId: string; visitedAt: string } })
+      .input;
+    return { threadId, visitedAt };
+  });
 }
 
 it("does not mark a run that finishes in a background window as seen", async () => {
@@ -65,12 +67,13 @@ it("does not mark a run that finishes in a background window as seen", async () 
   using _timers = fakeTimers();
   vi.setSystemTime(NOW);
 
-  await using _screen = await render(
+  await using screen = await render(
     <AppAtomRegistryProvider>
       <ThreadVisitWatermark threadRef={threadC} />
     </AppAtomRegistryProvider>,
   );
-  expect(visitedThreadIds()).toEqual(["c"]);
+  // Fork-only (FORK.md #9): nothing is sent while the thread is open.
+  expect(sentVisits()).toEqual([]);
 
   // The user switches to another app while the run is still working.
   focused = false;
@@ -87,13 +90,11 @@ it("does not mark a run that finishes in a background window as seen", async () 
     latestRun: { completedAt },
   });
   vi.advanceTimersByTime(60_000);
+  expect(sentVisits()).toEqual([]);
 
-  expect(visitedThreadIds()).toEqual(["c"]);
-
-  focused = true;
-  visibility = "visible";
-  document.dispatchEvent(new Event("visibilitychange"));
-  window.dispatchEvent(new Event("focus"));
-
-  expect(visitedThreadIds()).toEqual(["c", "c"]);
+  // Leaving while still away sends the visit from before the run finished.
+  await screen.unmount();
+  await vi.waitFor(() =>
+    expect(sentVisits()).toEqual([{ threadId: "c", visitedAt: "2026-01-02T00:00:00.000Z" }]),
+  );
 });
