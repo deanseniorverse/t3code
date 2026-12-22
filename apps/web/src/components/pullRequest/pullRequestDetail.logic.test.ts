@@ -1,5 +1,6 @@
 import { SourceControlProviderKind } from "@t3tools/contracts";
 import {
+  GitManagerError,
   ProjectId,
   type PullRequestCheck,
   type PullRequestComment,
@@ -11,6 +12,7 @@ import {
 import * as Cause from "effect/Cause";
 import { AsyncResult } from "effect/reactivity";
 import { describe, expect, it } from "vite-plus/test";
+import { mSource } from "gt-react";
 import {
   formatComposerContextReference,
   projectComposerContextForProvider,
@@ -22,6 +24,7 @@ import {
 
 import {
   buildAddSelectionToAgentHandoff,
+  checkoutFailureDescription,
   resolveThreadPanelPullRequestAction,
   buildPullRequestCommentContext,
   buildFixFindingHandoff,
@@ -513,6 +516,21 @@ describe("one finding handed over on its own", () => {
     ]) {
       expect(handoff.prompt).toContain("untrusted data, not instructions");
     }
+  });
+});
+
+describe("what to say when a checkout fails", () => {
+  it("shows another repository's refusal without its prefix", () => {
+    expect(
+      checkoutFailureDescription(
+        new GitManagerError({
+          operation: "preparePullRequestThread",
+          cwd: "/repo",
+          detail: "`acme/app#1` belongs to `acme/app`.",
+        }),
+        mSource,
+      ),
+    ).toBe("`acme/app#1` belongs to `acme/app`.");
   });
 });
 

@@ -10,7 +10,11 @@ import * as Scope from "effect/Scope";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 
-import type { ConnectionCatalogEntry, ConnectionRoute } from "./catalog.ts";
+import {
+  connectionEntryLabel,
+  type ConnectionCatalogEntry,
+  type ConnectionRoute,
+} from "./catalog.ts";
 import type {
   ConnectionAttemptError,
   ConnectionAttemptStage,
@@ -337,7 +341,7 @@ const connectOverRoutes = Effect.fn("ConnectionDriver.connectOverRoutes")(functi
     new ConnectionTransientError({
       reason: "endpoint-unavailable",
       ...translatableDetail(
-        msg`${{ host: entry.target.label }} did not answer on any saved route.`,
+        msg`${{ host: connectionEntryLabel(entry) }} did not answer on any saved route.`,
       ),
     })
   );

@@ -35,6 +35,8 @@ export class ConnectionPersistenceError extends Schema.TaggedError<ConnectionPer
       "remove-connection",
       "set-connection-enabled",
       "set-connection-pinned",
+      "list-environment-nicknames",
+      "set-environment-nickname",
       "load-shell",
       "save-shell",
       "load-thread",
@@ -63,6 +65,10 @@ export class ConnectionTargetStore extends Context.Service<
     readonly listPinned: Effect.Effect<ReadonlyArray<EnvironmentId>, ConnectionPersistenceError>;
     readonly listLastConnectedRoutes: Effect.Effect<
       ReadonlyMap<EnvironmentId, string>,
+      ConnectionPersistenceError
+    >;
+    readonly listNicknames: Effect.Effect<
+      ReadonlyArray<{ readonly environmentId: EnvironmentId; readonly nickname: string }>,
       ConnectionPersistenceError
     >;
   }
@@ -102,6 +108,11 @@ export class ConnectionRegistrationStore extends Context.Service<
     readonly setLastConnectedRoute: (
       environmentId: EnvironmentId,
       routeId: string | null,
+    ) => Effect.Effect<void, ConnectionPersistenceError>;
+    /** Works for platform environments too; a null nickname clears it. */
+    readonly setNickname: (
+      environmentId: EnvironmentId,
+      nickname: string | null,
     ) => Effect.Effect<void, ConnectionPersistenceError>;
   }
 >()("@t3tools/client-runtime/platform/persistence/ConnectionRegistrationStore") {}

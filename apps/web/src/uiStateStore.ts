@@ -3,6 +3,7 @@ import { EnvironmentId, PullRequestMergeMethod } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { create } from "zustand";
 import { normalizeProjectPathForComparison } from "@t3tools/client-runtime/state/projects";
+import type { ThreadStatusTab } from "@t3tools/client-runtime/state/thread-sort";
 
 export const PERSISTED_STATE_KEY = "t3code:ui-state:v1";
 const isEnvironmentId = Schema.is(EnvironmentId);
@@ -29,6 +30,10 @@ export interface PersistedUiState {
   defaultAdvertisedEndpointKey?: string | null;
   sidebarProjectScopeKey?: string | null;
   sidebarProjectScopeKeys?: string[];
+  /** Fork-only: browser-only favorites, kept until `favoritePinMigration` pins them. */
+  favoriteThreadKeys?: string[];
+  sidebarFavoritesOnly?: boolean;
+  sidebarPinnedOnly?: boolean;
   sidebarExcludedEnvironmentIds?: string[];
   pullRequestMergeMethod?: string;
 }
@@ -37,6 +42,10 @@ export interface UiProjectState {
   projectExpandedById: Record<string, boolean>;
   projectOrder: string[];
   sidebarProjectScopeKeys: string[];
+  legacyFavoriteThreadKeys: string[];
+  sidebarPinnedOnly: boolean;
+  /** Fork-only: the sidebar's status tab. Not saved: every app start is on "all". */
+  sidebarStatusTab: ThreadStatusTab;
   sidebarExcludedEnvironmentIds: EnvironmentId[];
 }
 
@@ -59,6 +68,9 @@ const initialState: UiState = {
   projectExpandedById: {},
   projectOrder: [],
   sidebarProjectScopeKeys: [],
+  legacyFavoriteThreadKeys: [],
+  sidebarPinnedOnly: false,
+  sidebarStatusTab: "all",
   sidebarExcludedEnvironmentIds: [],
   threadLastVisitedAtById: {},
   defaultAdvertisedEndpointKey: null,
@@ -145,6 +157,9 @@ export function parsePersistedState(parsed: PersistedUiState): UiState {
     projectOrder,
     threadLastVisitedAtById: sanitizeTimestampRecord(parsed.threadLastVisitedAtById),
     defaultAdvertisedEndpointKey: sanitizeOptionalKey(parsed.defaultAdvertisedEndpointKey),
+    legacyFavoriteThreadKeys: sanitizeStringArray(parsed.favoriteThreadKeys),
+    sidebarPinnedOnly: (parsed.sidebarPinnedOnly ?? parsed.sidebarFavoritesOnly) === true,
+    sidebarStatusTab: "all",
     sidebarExcludedEnvironmentIds: sanitizeStringArray(parsed.sidebarExcludedEnvironmentIds).filter(
       isEnvironmentId,
     ),
@@ -200,6 +215,10 @@ export function persistState(state: UiState): boolean {
         threadLastVisitedAtById: state.threadLastVisitedAtById,
         defaultAdvertisedEndpointKey: state.defaultAdvertisedEndpointKey,
         sidebarProjectScopeKeys: state.sidebarProjectScopeKeys,
+        ...(state.legacyFavoriteThreadKeys.length > 0
+          ? { favoriteThreadKeys: state.legacyFavoriteThreadKeys }
+          : {}),
+        sidebarPinnedOnly: state.sidebarPinnedOnly,
         sidebarExcludedEnvironmentIds: state.sidebarExcludedEnvironmentIds,
         // Older clients read only this field.
         sidebarProjectScopeKey:
@@ -370,6 +389,9 @@ interface UiStateStore extends UiState {
   markThreadUnread: (threadId: string, latestTurnCompletedAt: string | null | undefined) => void;
   setDefaultAdvertisedEndpointKey: (key: string | null) => void;
   setSidebarProjectScopeKeys: (projectKeys: readonly string[]) => void;
+  dropLegacyFavoriteThreadKeys: (threadKeys: readonly string[]) => void;
+  setSidebarPinnedOnly: (pinnedOnly: boolean) => void;
+  setSidebarStatusTab: (tab: ThreadStatusTab) => void;
   setPullRequestMergeMethod: (method: PullRequestMergeMethod) => void;
   setProjectExpanded: (projectIds: string | readonly string[], expanded: boolean) => void;
   reorderProjects: (groups: readonly ProjectOrderGroup[], from: number, to: number) => void;
@@ -426,6 +448,14 @@ export const useUiStateStore = create<UiStateStore>((set) => ({
     set((state) => setDefaultAdvertisedEndpointKey(state, key)),
   setSidebarProjectScopeKeys: (projectKeys) =>
     set((state) => setSidebarProjectScopeKeys(state, projectKeys)),
+  dropLegacyFavoriteThreadKeys: (threadKeys) =>
+    set((state) => ({
+      legacyFavoriteThreadKeys: state.legacyFavoriteThreadKeys.filter(
+        (key) => !threadKeys.includes(key),
+      ),
+    })),
+  setSidebarPinnedOnly: (pinnedOnly) => set({ sidebarPinnedOnly: pinnedOnly }),
+  setSidebarStatusTab: (tab) => set({ sidebarStatusTab: tab }),
   setPullRequestMergeMethod: (method) => set((state) => setPullRequestMergeMethod(state, method)),
   setProjectExpanded: (projectIds, expanded) =>
     set((state) => setProjectExpanded(state, projectIds, expanded)),
@@ -447,6 +477,12 @@ useUiStateStore.subscribe((state, previous) => {
   }
   if (state.sidebarProjectScopeKeys !== previous.sidebarProjectScopeKeys) {
     pendingPreferences.sidebarProjectScopeKeys = state.sidebarProjectScopeKeys;
+  }
+  if (state.sidebarPinnedOnly !== previous.sidebarPinnedOnly) {
+    pendingPreferences.sidebarPinnedOnly = state.sidebarPinnedOnly;
+  }
+  if (state.legacyFavoriteThreadKeys !== previous.legacyFavoriteThreadKeys) {
+    pendingPreferences.legacyFavoriteThreadKeys = state.legacyFavoriteThreadKeys;
   }
   if (state.defaultAdvertisedEndpointKey !== previous.defaultAdvertisedEndpointKey) {
     pendingPreferences.defaultAdvertisedEndpointKey = state.defaultAdvertisedEndpointKey;

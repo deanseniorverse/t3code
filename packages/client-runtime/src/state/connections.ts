@@ -189,6 +189,18 @@ export function createEnvironmentCatalogAtoms<R, E>(
         Effect.flatMap((registry) => registry.setEnabled(input.environmentId, input.enabled)),
       ),
   });
+  const setNickname = createRuntimeCommand(runtime, {
+    label: "environment-catalog:set-nickname",
+    scheduler: commandScheduler,
+    concurrency: serial,
+    execute: (input: {
+      readonly environmentId: EnvironmentIdType;
+      readonly nickname: string | null;
+    }) =>
+      EnvironmentRegistry.EnvironmentRegistry.pipe(
+        Effect.flatMap((registry) => registry.setNickname(input.environmentId, input.nickname)),
+      ),
+  });
   const setPinned = createRuntimeCommand(runtime, {
     label: "environment-catalog:set-pinned",
     scheduler: commandScheduler,
@@ -248,5 +260,6 @@ export function createEnvironmentCatalogAtoms<R, E>(
     checkHttpOrigin,
     setEnabled,
     setPinned,
+    setNickname,
   };
 }

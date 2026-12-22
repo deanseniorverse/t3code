@@ -147,6 +147,7 @@
     "./state/unstarted-thread-model": "./src/state/unstartedThreadModel.ts",
     "./state/issue-trackers": "./src/state/issueTrackers.ts",
     "./state/source-control": "./src/state/sourceControl.ts",
+    "./state/spec-questions": "./src/state/specQuestions.ts",
     "./state/terminal": "./src/state/terminal.ts",
     "./state/threads": "./src/state/threads.ts",
     "./state/thread-activity-announcement": "./src/state/threadActivityAnnouncement.ts",

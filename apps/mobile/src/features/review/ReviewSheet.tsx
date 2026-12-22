@@ -1,3 +1,4 @@
+import { connectionEntryLabel } from "@t3tools/client-runtime/connection";
 import { settlePromise, squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { AsyncResult } from "effect/reactivity";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
@@ -863,8 +864,9 @@ export function ReviewSheet(props: ReviewSheetProps) {
             <View className="flex-1" style={{ paddingTop: topContentInset }}>
               <EnvironmentConnectionNotice
                 environmentLabel={
-                  environment.presentation?.entry.target.label ??
-                  gt({ context: "fallback name for a server" })`Environment`
+                  environment.presentation
+                    ? connectionEntryLabel(environment.presentation.entry)
+                    : gt({ context: "fallback name for a server" })`Environment`
                 }
                 connection={
                   environment.presentation?.connection ?? {

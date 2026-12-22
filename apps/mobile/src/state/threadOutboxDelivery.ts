@@ -24,6 +24,7 @@ import {
   MessageId,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
   type EnvironmentId,
+  isGitManagerError,
 } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
@@ -759,7 +760,9 @@ function reportCommandFailure(
   });
   return {
     action,
-    message: errorDisplayMessage(error, m) ?? m(msg("The message could not be sent.")),
+    message: isGitManagerError(error)
+      ? error.detail
+      : (errorDisplayMessage(error, m) ?? m(msg("The message could not be sent."))),
   };
 }
 

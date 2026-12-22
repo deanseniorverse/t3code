@@ -1296,14 +1296,8 @@ This forgets its pairing, credentials, and cached threads here. Switch it off in
       onOpenChange={(open) => {
         if (!open) setRenameEnvironmentId(null);
       }}
-      target={{
-        environmentId: renameEnvironment.environmentId,
-        label: renameEnvironment.label,
-        serverConfig:
-          renameEnvironment.connection.phase === "connected"
-            ? renameEnvironment.serverConfig
-            : null,
-      }}
+      environmentId={renameEnvironment.environmentId}
+      entry={renameEnvironment.entry}
     />
   ) : null;
   const accessPolicy = accessServerConfig?.managedPolicy;

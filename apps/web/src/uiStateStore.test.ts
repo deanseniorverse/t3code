@@ -17,6 +17,9 @@ function makeUiState(overrides: Partial<UiState> = {}): UiState {
     projectExpandedById: {},
     projectOrder: [],
     sidebarProjectScopeKeys: [],
+    legacyFavoriteThreadKeys: [],
+    sidebarPinnedOnly: false,
+    sidebarStatusTab: "all",
     sidebarExcludedEnvironmentIds: [],
     threadLastVisitedAtById: {},
     defaultAdvertisedEndpointKey: null,
@@ -91,6 +94,9 @@ describe("parsePersistedState", () => {
       },
       defaultAdvertisedEndpointKey: "desktop-core:lan:http",
       sidebarProjectScopeKeys: [],
+      legacyFavoriteThreadKeys: [],
+      sidebarPinnedOnly: false,
+      sidebarStatusTab: "all",
       sidebarExcludedEnvironmentIds: ["studio", "offline-host"],
       pullRequestMergeMethod: "merge",
     });
@@ -192,6 +198,7 @@ describe("uiStateStore persistence", () => {
       },
       defaultAdvertisedEndpointKey: "desktop-core:lan:http",
       sidebarProjectScopeKeys: [],
+      sidebarPinnedOnly: false,
       sidebarProjectScopeKey: null,
       sidebarExcludedEnvironmentIds: ["studio"],
       pullRequestMergeMethod: "merge",
@@ -199,5 +206,28 @@ describe("uiStateStore persistence", () => {
     expect(parsePersistedState(persisted)).toEqual({
       ...state,
     });
+  });
+
+  it("restores the sidebar project scope and pin filter across reloads", () => {
+    const keys = ["github.com/pingdotgg/t3code", "github.com/pingdotgg/uploadthing"];
+    persistState(
+      makeUiState({
+        sidebarProjectScopeKeys: keys,
+        legacyFavoriteThreadKeys: ["environment-air:thread-1"],
+        sidebarPinnedOnly: true,
+      }),
+    );
+
+    const persisted = JSON.parse(
+      localStorageStub.getItem(PERSISTED_STATE_KEY) ?? "{}",
+    ) as PersistedUiState;
+
+    expect(parsePersistedState(persisted)).toMatchObject({
+      sidebarProjectScopeKeys: keys,
+      legacyFavoriteThreadKeys: ["environment-air:thread-1"],
+      sidebarPinnedOnly: true,
+    });
+    // The favorites filter's saved state carries over to the pinned filter.
+    expect(parsePersistedState({ sidebarFavoritesOnly: true }).sidebarPinnedOnly).toBe(true);
   });
 });

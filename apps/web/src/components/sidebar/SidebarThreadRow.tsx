@@ -79,7 +79,9 @@ import { msg, T, useGT, useMessages, Var, plural, part, n } from "gt-react";
 
 import type { MessageResolver } from "../../i18n/messages";
 
+import { statusWithOpenSpecQuestions } from "@t3tools/client-runtime/state/spec-questions";
 import { useRightPanelStore } from "../../rightPanelStore";
+import { useThreadHasOpenSpecQuestions } from "../../specQuestionsState";
 import { useOpenPrLink } from "../../lib/openPullRequestLink";
 import { useUiStateStore } from "../../uiStateStore";
 import { useThreadSelectionStore } from "../../threadSelectionStore";
@@ -818,9 +820,15 @@ export function resolveSidebarThreadStatus(
   lastVisitedAt: string | undefined,
   wokeAt: string | null,
   gt: ReturnType<typeof useGT>,
+  hasOpenSpecQuestions = false,
 ) {
   const isUnread = hasUnseenCompletion({ ...thread, lastVisitedAt });
-  const status = resolveThreadListRowStatus({ ...thread, lastVisitedAt });
+  // Fork-only: an open spec question asks for input, as a pending request does (FORK.md #8).
+  const status = statusWithOpenSpecQuestions(
+    resolveThreadListRowStatus({ ...thread, lastVisitedAt }),
+    thread,
+    hasOpenSpecQuestions,
+  );
   const wokeAtDate = wokeAt === null ? null : parseTimestampDate(wokeAt);
   const lastVisitedDate = lastVisitedAt === undefined ? null : parseTimestampDate(lastVisitedAt);
   const isWoke =
@@ -1122,11 +1130,13 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
     ? resolveThreadCurrentPullRequestLink(thread.pullRequests)
     : null;
 
+  const hasOpenSpecQuestions = useThreadHasOpenSpecQuestions(thread);
   const { isUnread, status, isWoke, topStatus } = resolveSidebarThreadStatus(
     thread,
     lastVisitedAt,
     props.wokeAt,
     gt,
+    hasOpenSpecQuestions,
   );
   const shouldRecede = shouldRecedeThreadListRow({
     status,

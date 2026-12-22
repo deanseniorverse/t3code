@@ -13,6 +13,8 @@ import type {
 } from "@t3tools/contracts";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { lazy, Suspense, useState } from "react";
+import { useQuietThreadShell } from "../../state/entities";
+import { ThreadRepoPills, threadRepoRoots } from "../ThreadRepoPills";
 import { LinkedThreadPane } from "./LinkedThreadPane";
 import SideThreadPane from "./SideThreadPane";
 import { ThreadSubagentsPanel } from "./ThreadSubagentsPanel";
@@ -26,6 +28,7 @@ import {
   type RightPanelSurface,
   useRightPanelStore,
 } from "../../rightPanelStore";
+import { useSpecQuestionsUi } from "../../specQuestionsState";
 import {
   PersistentThreadTerminalPanel,
   type PersistentThreadTerminalPanelProps,
@@ -213,39 +216,56 @@ function FilePanel(
 ) {
   const { surface, files, threadRef, shown } = props;
   const attachment = surface.kind === "file" ? surface.attachment : undefined;
+  // A spec answer changes a file with no turn, so an open file needs its own signal to re-read.
+  const specSavedRevision = useSpecQuestionsUi(
+    (state) => state.savedRevisionByThread[scopedThreadKey(threadRef)] ?? 0,
+  );
+  const fileMutationId =
+    specSavedRevision === 0
+      ? props.workspaceMutationId
+      : `${props.workspaceMutationId ?? ""}:spec-${specSavedRevision}`;
   // A panel nobody sees does not refetch on every workspace change; it catches up when shown.
-  const [workspaceMutationId, setWorkspaceMutationId] = useState(props.workspaceMutationId);
-  if (shown && workspaceMutationId !== props.workspaceMutationId) {
-    setWorkspaceMutationId(props.workspaceMutationId);
+  const [workspaceMutationId, setWorkspaceMutationId] = useState(fileMutationId);
+  if (shown && workspaceMutationId !== fileMutationId) {
+    setWorkspaceMutationId(fileMutationId);
   }
   return (
-    <FilePreviewPanel
-      environmentId={props.environmentId}
-      cwd={files.workspaceRoot ?? ""}
-      projectName={files.projectName ?? ""}
-      projectId={files.projectId}
-      threadRef={threadRef}
-      composerDraftTarget={props.composerDraftTarget}
-      keybindings={props.keybindings}
-      availableEditors={files.availableEditors}
-      openInShortcutEnabled={props.visible && shown}
-      relativePath={surface.kind === "file" ? surface.relativePath : null}
-      {...(attachment ? { attachment } : {})}
-      keptDocumentPaths={props.keptDocumentPaths}
-      revealLine={surface.kind === "file" ? (surface.revealLine ?? null) : null}
-      revealRequestId={surface.kind === "file" ? surface.revealRequestId : 0}
-      onOpenFile={files.onOpenFile}
-      onAttachFile={files.onAttachFile}
-      onNavigateFolder={(relativePath, folderTrail, keepSource) =>
-        useRightPanelStore
-          .getState()
-          .navigateFolder(threadRef, surface.id, relativePath, folderTrail, keepSource)
-      }
-      folderTrail={surface.folderTrail}
-      onPendingChange={files.onPendingChange}
-      selectedFilePending={surface.kind === "file" && files.pendingSurfaceIds.has(surface.id)}
-      workspaceMutationId={shown ? props.workspaceMutationId : workspaceMutationId}
-    />
+    <>
+      {attachment ? null : (
+        <FilesRepoPills
+          threadRef={threadRef}
+          surface={surface}
+          workspaceRoot={files.workspaceRoot ?? ""}
+        />
+      )}
+      <FilePreviewPanel
+        environmentId={props.environmentId}
+        cwd={files.workspaceRoot ?? ""}
+        projectName={files.projectName ?? ""}
+        projectId={files.projectId}
+        threadRef={threadRef}
+        composerDraftTarget={props.composerDraftTarget}
+        keybindings={props.keybindings}
+        availableEditors={files.availableEditors}
+        openInShortcutEnabled={props.visible && shown}
+        relativePath={surface.kind === "file" ? surface.relativePath : null}
+        {...(attachment ? { attachment } : {})}
+        keptDocumentPaths={props.keptDocumentPaths}
+        revealLine={surface.kind === "file" ? (surface.revealLine ?? null) : null}
+        revealRequestId={surface.kind === "file" ? surface.revealRequestId : 0}
+        onOpenFile={files.onOpenFile}
+        onAttachFile={files.onAttachFile}
+        onNavigateFolder={(relativePath, folderTrail, keepSource) =>
+          useRightPanelStore
+            .getState()
+            .navigateFolder(threadRef, surface.id, relativePath, folderTrail, keepSource)
+        }
+        folderTrail={surface.folderTrail}
+        onPendingChange={files.onPendingChange}
+        selectedFilePending={surface.kind === "file" && files.pendingSurfaceIds.has(surface.id)}
+        workspaceMutationId={shown ? fileMutationId : workspaceMutationId}
+      />
+    </>
   );
 }
 
@@ -459,4 +479,33 @@ function SelectedSurface(props: RightPanelSurfaceContentProps) {
     case "file":
       return null;
   }
+}
+
+// Each repository the thread reaches opens as its own folder; the thread's checkout is the root.
+function FilesRepoPills(props: {
+  readonly threadRef: Parameters<typeof useQuietThreadShell>[0];
+  readonly surface: Extract<RightPanelSurface, { kind: "files" | "file" }>;
+  readonly workspaceRoot: string;
+}) {
+  const thread = useQuietThreadShell(props.threadRef);
+  const roots = threadRepoRoots(props.workspaceRoot, thread?.folders);
+  if (roots.length < 2 || props.threadRef === null) return null;
+  const threadRef = props.threadRef;
+  const openPath =
+    props.surface.kind === "file" ? (props.surface.folderTrail ?? props.surface.relativePath) : "";
+  const selected =
+    roots.slice(1).find((root) => openPath === root.path || openPath.startsWith(`${root.path}/`))
+      ?.path ?? roots[0]!.path;
+  return (
+    <div className="shrink-0 px-3 pt-2">
+      <ThreadRepoPills
+        roots={roots}
+        selectedPath={selected}
+        onSelect={(root) => {
+          const path = root.path === roots[0]!.path ? "" : root.path;
+          useRightPanelStore.getState().navigateFolder(threadRef, props.surface.id, path, path);
+        }}
+      />
+    </div>
+  );
 }

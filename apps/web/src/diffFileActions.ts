@@ -14,6 +14,8 @@ interface OpenDiffFilePrimaryActionInput {
   readonly threadRef: ScopedThreadRef | null;
   readonly filePath: string;
   readonly activeCwd: string | undefined;
+  /** The thread's own root; the Files panel resolves relative paths against it. */
+  readonly threadCwd?: string | undefined;
   readonly repositoryRoot?: string | undefined;
   /** Opens a path as written: a diff names files, so `report.txt:12` is not a line link. */
   readonly openInEditor: (targetPath: string, options: { readonly exactPath: true }) => void;
@@ -119,6 +121,7 @@ export function openDiffFilePrimaryAction({
   threadRef,
   filePath,
   activeCwd,
+  threadCwd = activeCwd,
   repositoryRoot,
   openInEditor,
 }: OpenDiffFilePrimaryActionInput): void {
@@ -130,7 +133,15 @@ export function openDiffFilePrimaryAction({
   if (!workspaceFilePath) return;
 
   if (threadRef) {
-    useRightPanelStore.getState().openFile(threadRef, workspaceFilePath);
+    // An attached folder's files open by absolute path, or they would resolve against the thread's root.
+    useRightPanelStore
+      .getState()
+      .openFile(
+        threadRef,
+        activeCwd && activeCwd !== threadCwd
+          ? joinDiffFilePath(activeCwd, workspaceFilePath)
+          : workspaceFilePath,
+      );
     return;
   }
 

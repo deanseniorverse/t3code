@@ -186,6 +186,7 @@
     "./markdownNativeAutolinks": "./src/markdownNativeAutolinks.ts",
     "./markdownScriptPunctuationAutolinks": "./src/markdownScriptPunctuationAutolinks.ts",
     "./fileLinks": "./src/fileLinks.ts",
+    "./specQuestions": "./src/specQuestions.ts",
     "./inlineSkills": "./src/inlineSkills.ts",
     "./mcpApp": "./src/mcpApp.ts",
     "./atomicWrite": "./src/atomicWrite.ts",

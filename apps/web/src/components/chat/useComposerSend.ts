@@ -1,3 +1,4 @@
+import { connectionEntryLabel } from "@t3tools/client-runtime/connection";
 import * as Equal from "effect/Equal";
 import { type M, useMessages, msg } from "gt-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
@@ -686,8 +687,8 @@ export function useComposerSend(input: ComposerSendInput) {
         linkedEnvironments,
       })[0];
       if (!strandedThread) return false;
-      const owner =
-        readEnvironmentPresentation(strandedThread.environmentId)?.entry.target.label ?? null;
+      const presentation = readEnvironmentPresentation(strandedThread.environmentId);
+      const owner = presentation ? connectionEntryLabel(presentation.entry) : null;
       toastManager.add(
         stackedThreadToast({
           type: "warning",

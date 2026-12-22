@@ -59,6 +59,7 @@ export interface InMemoryStorage {
   readonly disabledEnvs: Set<EnvironmentId>;
   readonly removedEnvs: Set<EnvironmentId>;
   readonly pinnedEnvs: Set<EnvironmentId>;
+  readonly nicknames: Map<EnvironmentId, string>;
   readonly lastConnectedRoutes: Map<EnvironmentId, string>;
   readonly awaitLastConnectedRoute: (
     environmentId: EnvironmentId,
@@ -138,6 +139,7 @@ export const makeInMemoryStorage = (): InMemoryStorage => {
   const disabledEnvs = new Set<EnvironmentId>();
   const removedEnvs = new Set<EnvironmentId>();
   const pinnedEnvs = new Set<EnvironmentId>();
+  const nicknames = new Map<EnvironmentId, string>();
   const lastConnectedRoutes = new Map<EnvironmentId, string>();
   const lastConnectedRouteWaiters = new Set<() => void>();
   const notifyLastConnectedRouteWaiters = () => {
@@ -187,6 +189,7 @@ export const makeInMemoryStorage = (): InMemoryStorage => {
     disabledEnvs,
     removedEnvs,
     pinnedEnvs,
+    nicknames,
     lastConnectedRoutes,
     awaitLastConnectedRoute,
     profiles,
@@ -216,6 +219,9 @@ export const makeInMemoryStorage = (): InMemoryStorage => {
           listPinned: Effect.sync(() => Array.from(pinnedEnvs)),
           listLastConnectedRoutes: Effect.sync(
             () => new Map<EnvironmentId, string>(lastConnectedRoutes),
+          ),
+          listNicknames: Effect.sync(() =>
+            Array.from(nicknames, ([environmentId, nickname]) => ({ environmentId, nickname })),
           ),
         }),
       );
@@ -339,6 +345,11 @@ export const makeInMemoryStorage = (): InMemoryStorage => {
                 lastConnectedRoutes.set(environmentId, routeId);
                 notifyLastConnectedRouteWaiters();
               }
+            }),
+          setNickname: (environmentId, nickname) =>
+            Effect.sync(() => {
+              if (nickname === null) nicknames.delete(environmentId);
+              else nicknames.set(environmentId, nickname);
             }),
         }),
       );

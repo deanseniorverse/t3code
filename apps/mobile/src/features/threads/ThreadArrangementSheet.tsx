@@ -6,14 +6,10 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell
 import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 import {
   getThreadListOrderedSection,
+  sortThreadsByListStatus,
   THREAD_LIST_SETTLED_INITIAL_COUNT,
   THREAD_LIST_SETTLED_PAGE_COUNT,
-  threadListInboxReturns,
 } from "@t3tools/client-runtime/state/thread-list";
-import {
-  sortInboxThreadsByReturn,
-  sortWorkingThreadsBySend,
-} from "@t3tools/client-runtime/state/thread-inbox";
 import { msg, T, useGT, useMessages, plural, part } from "gt-react-native";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Modal, Pressable, useWindowDimensions, View } from "react-native";
@@ -227,15 +223,13 @@ function ThreadArrangementSheet(props: { onClose: () => void }) {
     );
     return {
       pinned,
-      active: boringSidebarEnabled
-        ? sortWorkingThreadsBySend(active)
-        : workingShelfEnabled
-          ? sortInboxThreadsByReturn(active, threadListInboxReturns.returnedAt, threads)
-          : active,
+      // Fork-only (FORK.md #7): the main list runs newest first across every status.
+      active: sortThreadsByListStatus(active),
+      activeByOrderKey: active,
       snoozed: parked.filter((thread) => effectiveSnoozed(thread, { now })),
       settled: sortSettledThreads(parked.filter((thread) => !effectiveSnoozed(thread, { now }))),
     };
-  }, [threads, now, queuedThreadKeys, pendingOrder, workingShelfEnabled, boringSidebarEnabled]);
+  }, [threads, now, queuedThreadKeys, pendingOrder]);
   const listedSettled = sections.settled.filter(olderSettledShelf.isListed);
   const olderSettledFailed = useOlderSettledShelfGrowth(olderSettledShelf, listedSettled);
   const visibleSettled = listedSettled.slice(0, settledVisibleCount);
@@ -244,7 +238,7 @@ function ThreadArrangementSheet(props: { onClose: () => void }) {
   const planners = useMemo(() => {
     const planner = (section: "pinned" | "active") =>
       createThreadMovePlanner({
-        ordered: sections[section],
+        ordered: section === "pinned" ? sections.pinned : sections.activeByOrderKey,
         allThreads: threads,
         section,
         reorderableEnvironmentIds:
@@ -254,7 +248,14 @@ function ThreadArrangementSheet(props: { onClose: () => void }) {
               ? new Set()
               : listEnvironments.activeReorderEnvironmentIds,
       });
-    return { pinned: planner("pinned"), active: planner("active") };
+    const active = planner("active");
+    // Status decides the active order, so threads only move into it, not within it.
+    const listedActive = new Set(sections.active.map(keyOf));
+    return {
+      pinned: planner("pinned"),
+      active: (movedId: string, destination: ThreadMoveDestination) =>
+        listedActive.has(movedId) ? null : active(movedId, destination),
+    };
   }, [sections, threads, listEnvironments, activeAutoSorted]);
   const rows = useMemo(() => {
     const result: Row[] = [];
